@@ -1,79 +1,77 @@
-// Level generator for Lot Logic (loop mode). Run: node tools/gen.mjs > tools/levels.json
-// Rules modelled exactly as in the game:
-//  - a car released from the bank matches the first exposed column end of its marque (path order);
-//    otherwise it joins the loop (FIFO queue). 5 unmatched cars in the loop = level lost.
-//  - a newly exposed end matches the earliest loop car of its marque (cascades).
-//  - once a column has emptied it is open: loop cars park in it FIFO (bottom-up slots, up to R),
-//    and a parked car is an ordinary column car (an exposed end) from then on.
-// Every level is verified solvable by an exhaustive search; difficulty is tuned by how often a
-// sensible greedy player wins.
-const BK=['audi','bmw','merc','mazda','toyota','ferrari','lambo','porsche','mini','jeep'];
-const MODELS={audi:['rs6','r8'],bmw:['m3','x5m'],merc:['g63','s580'],mazda:['mx5','rx7'],toyota:['supra','lc300'],ferrari:['sf90','f296'],lambo:['huracan','urus'],porsche:['p911','taycan'],mini:['cooper','jcw'],jeep:['wrangler','w392']};
+// Level generator for Lot Logic. Run: node tools/gen.mjs > tools/levels.json
+// Rules, modelled exactly as the game runs them:
+//  - columns start empty. A column belongs to one car type (model + paint) while it fills.
+//  - a car released from the bank goes to the column of its type if there is one; otherwise it
+//    circles the loop (FIFO queue). 5 cars circling with nowhere to go = level lost.
+//  - a column holding R identical cars clears and frees up (also when no car of its type is left).
+//  - a free column is taken by the car that entered the loop first; loop cars of the same type
+//    follow it in, in loop order.
+//  - the level is won when the bank is empty and every column has cleared.
+// Each level is checked solvable by exhaustive search, and difficulty is tuned by how often
+// a sensible greedy player wins.
+const MODELS=['rs6','r8','m3','x5m','g63','s580','mx5','rx7','supra','lc300','sf90','f296','huracan','urus','p911','taycan','cooper','jcw','wrangler','w392'];
+const BRAND=m=>({rs6:'audi',r8:'audi',m3:'bmw',x5m:'bmw',g63:'merc',s580:'merc',mx5:'mazda',rx7:'mazda',supra:'toyota',lc300:'toyota',sf90:'ferrari',f296:'ferrari',huracan:'lambo',urus:'lambo',p911:'porsche',taycan:'porsche',cooper:'mini',jcw:'mini',wrangler:'jeep',w392:'jeep'})[m];
 const PAINTS={audi:6,bmw:6,merc:5,mazda:5,toyota:5,ferrari:5,lambo:6,porsche:6,mini:5,jeep:6};
 const K=5;
-// cols, rows, marques, covered column ratio, covered bank ratio, extra bank pairs (must park), greedy win target [lo,hi]
+// columns, depth, car types, types with a double batch, allow two models of one marque, covered bank ratio, greedy win target
 const P=[
- [3,3,3,0,0,0,[.85,1]],[3,4,3,0,0,1,[.75,1]],[4,3,4,0,0,1,[.65,.95]],[4,4,4,.1,0,1,[.55,.9]],[4,4,5,.15,0,2,[.5,.85]],
- [5,3,5,.15,0,2,[.45,.8]],[5,4,5,.2,.05,2,[.4,.75]],[5,4,6,.2,.05,3,[.35,.7]],[5,5,6,.25,.1,3,[.3,.6]],
- [6,5,7,.3,.1,4,[.03,.18]],
- [5,5,6,.25,.1,3,[.3,.55]],[5,5,7,.3,.1,3,[.25,.5]],[6,4,7,.3,.15,4,[.22,.45]],[6,5,7,.3,.15,4,[.2,.4]],[6,5,8,.35,.15,4,[.17,.37]],
- [6,5,8,.35,.2,5,[.14,.33]],[6,5,9,.4,.2,5,[.12,.3]],[6,5,9,.4,.25,5,[.1,.27]],[6,5,10,.45,.25,6,[.08,.24]],
- [6,5,10,.5,.3,6,[.01,.09]]];
+ [3,3,4,0,0,0,[.85,1]],[3,3,5,0,0,0,[.75,1]],[3,4,5,0,0,0,[.65,.95]],[4,4,6,0,0,.05,[.55,.9]],[4,4,7,0,0,.05,[.5,.85]],
+ [3,4,7,0,0,.1,[.45,.8]],[4,5,7,0,0,.1,[.4,.75]],[4,5,8,0,1,.1,[.35,.7]],[4,5,8,1,1,.15,[.3,.6]],
+ [4,5,10,0,1,.2,[.03,.18]],
+ [4,5,9,0,1,.15,[.3,.55]],[4,5,9,1,1,.15,[.25,.5]],[3,5,8,0,1,.2,[.22,.45]],[4,5,10,0,1,.2,[.2,.4]],[4,5,10,1,1,.2,[.17,.37]],
+ [4,5,11,0,1,.25,[.14,.33]],[3,5,9,1,1,.25,[.12,.3]],[4,5,11,1,1,.25,[.1,.27]],[4,5,12,0,1,.3,[.08,.24]],
+ [4,5,12,1,1,.3,[.01,.09]]];
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-// order in which a car entering at bottom-centre (heading right, anticlockwise on screen) passes column ends
-export function endOrder(C){const o=[],m=(C-1)/2;for(let c=0;c<C;c++)if(c>=m)o.push([c,1]);for(let c=C-1;c>=0;c--)o.push([c,0]);for(let c=0;c<C;c++)if(c<m)o.push([c,1]);return o}
-// state: cols[c] = [[brand,slot],...] top->bottom, open[c], loop = FIFO brands, p = lane pointers, dead
-const clone=st=>({cols:st.cols.map(c=>c.map(x=>x.slice())),open:st.open.slice(),loop:st.loop.slice(),p:st.p.slice(),dead:false});
-function expose(L,st,c,s){const a=st.cols[c];if(!a.length)return;const i=s?a.length-1:0,b=a[i][0],j=st.loop.indexOf(b);if(j<0)return;st.loop.splice(j,1);a.splice(i,1);expose(L,st,c,s)}
-function settle(L,st){let ch=true;while(ch){ch=false;
-  for(let c=0;c<L.C;c++)if(!st.cols[c].length)st.open[c]=true;
-  for(let c=0;c<L.C;c++){if(!st.open[c])continue;for(;;){const a=st.cols[c],slot=a.length?a[a.length-1][1]+1:0;if(slot>=L.R||!st.loop.length)break;a.push([st.loop.shift(),slot]);expose(L,st,c,1);ch=true}}}}
-export function step(L,st,l){
-  const b=L.lanes[l][st.p[l]];if(b===undefined||st.dead)return null;
-  const n=clone(st);n.p[l]++;
-  let hit=null;for(const[c,s]of L.ord){const a=n.cols[c];if(!a.length)continue;if(a[s?a.length-1:0][0]===b){hit=[c,s];break}}
-  if(hit){const[c,s]=hit,a=n.cols[c];a.splice(s?a.length-1:0,1);expose(L,n,c,s)}else n.loop.push(b);
+// state: ct[c] type or -1, cn[c] count, loop FIFO of types, p lane pointers
+const clone=s=>({ct:s.ct.slice(),cn:s.cn.slice(),loop:s.loop.slice(),p:s.p.slice(),dead:false});
+function remaining(L,s,t){let n=0;for(let l=0;l<3;l++)for(let i=s.p[l];i<L.lanes[l].length;i++)if(L.lanes[l][i]===t)n++;for(const x of s.loop)if(x===t)n++;return n}
+export function settle(L,s){let ch=true;while(ch){ch=false;
+  for(let c=0;c<L.C;c++){const t=s.ct[c];if(t>=0&&(s.cn[c]>=L.R||remaining(L,s,t)===0)){s.ct[c]=-1;s.cn[c]=0;ch=true}}
+  for(let c=0;c<L.C;c++){if(s.ct[c]>=0)continue;if(!s.loop.length)break;const t=s.loop.shift();s.ct[c]=t;s.cn[c]=1;let i;while(s.cn[c]<L.R&&(i=s.loop.indexOf(t))>=0){s.loop.splice(i,1);s.cn[c]++}ch=true}}}
+export function step(L,s,l){
+  const t=L.lanes[l][s.p[l]];if(t===undefined||s.dead)return null;
+  const n=clone(s);n.p[l]++;
+  const c=n.ct.indexOf(t);if(c>=0)n.cn[c]++;else n.loop.push(t);
   settle(L,n);if(n.loop.length>=K)n.dead=true;return n;
 }
-const init=L=>{const st={cols:L.cols.map(c=>c.map((b,k)=>[b,k])),open:L.cols.map(()=>false),loop:[],p:L.lanes.map(()=>0),dead:false};return st};
-const key=st=>st.cols.map(c=>c.map(x=>x.join('.')).join(',')).join('/')+'|'+st.open.map(Number).join('')+'|'+st.p.join(',')+'|'+st.loop.join(',');
-const won=st=>!st.dead&&!st.loop.length&&st.cols.every(c=>!c.length);
-const bankDone=(L,st)=>st.p.every((x,i)=>x>=L.lanes[i].length);
-function solvable(L){const seen=new Set();let n=0;
-  const dfs=st=>{if(bankDone(L,st))return won(st);const k=key(st);if(seen.has(k))return false;seen.add(k);if(++n>300000)throw 'big';for(let l=0;l<3;l++){const nx=step(L,st,l);if(nx&&!nx.dead&&dfs(nx))return true}return false};
-  try{return dfs(init(L))}catch(e){return null}}
-function greedyRate(L,r,N=150){let ok=0;for(let t=0;t<N;t++){let st=init(L);
-  for(;;){if(bankDone(L,st)){if(won(st))ok++;break}const opts=[];for(let l=0;l<3;l++){const nx=step(L,st,l);if(!nx||nx.dead)continue;opts.push({nx,g:nx.loop.length<=st.loop.length})}
-    if(!opts.length)break;const good=opts.filter(o=>o.g);const pool=good.length&&r()<.85?good:opts;st=pool[Math.floor(r()*pool.length)].nx}}
+export const init=L=>({ct:Array(L.C).fill(-1),cn:Array(L.C).fill(0),loop:[],p:[0,0,0],dead:false});
+const key=s=>s.ct.join(',')+'|'+s.cn.join(',')+'|'+s.p.join(',')+'|'+s.loop.join(',');
+export const bankDone=(L,s)=>s.p.every((x,i)=>x>=L.lanes[i].length);
+export const won=(L,s)=>bankDone(L,s)&&!s.dead&&!s.loop.length&&s.ct.every(t=>t<0);
+export function solve(L,limit=300000){const seen=new Set(),path=[];let n=0;
+  const dfs=s=>{if(bankDone(L,s))return won(L,s);const k=key(s);if(seen.has(k))return false;seen.add(k);if(++n>limit)throw 'big';
+    for(let l=0;l<3;l++){const nx=step(L,s,l);if(nx&&!nx.dead){path.push(l);if(dfs(nx))return true;path.pop()}}return false};
+  try{return dfs(init(L))?path:null}catch(e){return null}}
+function greedyRate(L,r,N=120){let ok=0;for(let t=0;t<N;t++){let s=init(L);
+  for(;;){if(bankDone(L,s)){if(won(L,s))ok++;break}const opts=[];for(let l=0;l<3;l++){const nx=step(L,s,l);if(!nx||nx.dead)continue;opts.push({nx,g:nx.loop.length<=s.loop.length})}
+    if(!opts.length)break;const good=opts.filter(o=>o.g);const pool=good.length&&r()<.85?good:opts;s=pool[Math.floor(r()*pool.length)].nx}}
   return ok/N}
 function build(li,seed,mix){
-  const[C,R,nb,mc,mb,ex]=P[li];const r=rng(seed);
-  const brands=shuf(BK.slice(),r).slice(0,nb);
-  const cols=Array.from({length:C},()=>Array.from({length:R},()=>brands[Math.floor(r()*nb)]));
-  brands.forEach((b,i)=>{cols[i%C][Math.floor(r()*R)]=b});
-  // planned clearing order: repeatedly take a random exposed end
-  const lo=cols.map(()=>0),hi=cols.map(c=>c.length),seq=[];
-  while(seq.length<C*R){const ends=[];for(let c=0;c<C;c++)if(lo[c]<hi[c]){ends.push([c,0]);if(hi[c]-lo[c]>1)ends.push([c,1])}const[c,s]=ends[Math.floor(r()*ends.length)];seq.push(s?cols[c][--hi[c]]:cols[c][lo[c]++])}
-  const sw=Math.floor(C*R*(.1+mix*1.6));for(let k=0;k<sw;k++){const i=Math.floor(r()*seq.length),j=Math.min(seq.length-1,i+1+Math.floor(r()*(2+mix*12)));[seq[i],seq[j]]=[seq[j],seq[i]]}
-  // extra pairs: two cars of a marque that only match each other, so one has to park in an emptied column
-  for(let e=0;e<ex;e++){const b=brands[Math.floor(r()*nb)],n=seq.length;const i=Math.floor(n*(.3+r()*.5));seq.splice(i,0,b);const j=Math.min(seq.length,i+1+Math.floor(r()*(3+mix*8)));seq.splice(j,0,b)}
-  const lab=[];seq.forEach((_,i)=>lab.push(i%3));shuf(lab,r);
-  const lanes=[[],[],[]];seq.forEach((b,i)=>lanes[lab[i]].push(b));
-  return{C,R,cols,lanes,ord:endOrder(C),mc,mb,r};
+  const[C,R,nt,dbl,same,mb]=P[li];const r=rng(seed);
+  // pick car types: whole marques first (so look-alike siblings only appear where allowed)
+  let models;
+  if(same){models=shuf(MODELS.slice(),r).slice(0,nt)}
+  else{const seenB=new Set();models=[];for(const m of shuf(MODELS.slice(),r)){if(seenB.has(BRAND(m)))continue;seenB.add(BRAND(m));models.push(m);if(models.length===nt)break}}
+  const types=models.map(m=>({m,b:BRAND(m),p:Math.floor(r()*PAINTS[BRAND(m)])}));
+  const cnt=types.map((_,i)=>i<dbl?2*R:R);
+  // start from batches in random order, then scramble by `mix`
+  const order=shuf(types.map((_,i)=>i),r);const seq=[];for(const i of order)for(let k=0;k<cnt[i];k++)seq.push(i);
+  const sw=Math.floor(seq.length*(.2+mix*2.2));for(let k=0;k<sw;k++){const i=Math.floor(r()*seq.length),j=Math.min(seq.length-1,i+1+Math.floor(r()*(2+mix*16)));[seq[i],seq[j]]=[seq[j],seq[i]]}
+  const lab=seq.map((_,i)=>i%3);shuf(lab,r);
+  const lanes=[[],[],[]];seq.forEach((t,i)=>lanes[lab[i]].push(t));
+  return{C,R,types,lanes,mb,r};
 }
 if(process.argv[1].endsWith('gen.mjs')){
 const out=[];
 for(let li=0;li<P.length;li++){
   const[lo,hi]=P[li][6];let best=null;
-  for(let a=0;a<900;a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);const s=solvable(L);if(!s)continue;const g=greedyRate(L,rng(a+5),100);
-    const d=g<lo?lo-g:g>hi?g-hi:0;if(!best||d<best.d){best={L,g,d}}if(d===0)break}
+  for(let a=0;a<700;a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);if(!solve(L))continue;const g=greedyRate(L,rng(a+5));
+    const d=g<lo?lo-g:g>hi?g-hi:0;if(!best||d<best.d)best={L,g,d};if(d===0)break}
   const{L,g}=best,r=L.r;
-  const car=(b,hide)=>[b,MODELS[b][Math.floor(r()*2)],Math.floor(r()*PAINTS[b]),hide?1:0];
-  const cols=L.cols.map(col=>col.map((b,k)=>car(b,k>0&&k<col.length-1&&r()<L.mc)));
-  const lanes=L.lanes.map(ln=>ln.map((b,k)=>car(b,k>0&&r()<L.mb)));
-  out.push({C:L.C,R:L.R,K,hard:li===9||li===19?1:0,cols,lanes,g:+g.toFixed(2)});
-  console.error(`L${li+1} ${L.C}x${L.R} bank=${L.lanes.flat().length} greedy=${g.toFixed(2)} target=${lo}-${hi}`);
+  const lanes=L.lanes.map(ln=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,k>0&&r()<L.mb?1:0]}));
+  out.push({C:L.C,R:L.R,K,hard:li===9||li===19?1:0,lanes,g:+g.toFixed(2)});
+  console.error(`L${li+1} ${L.C}x${L.R} types=${L.types.length} cars=${L.lanes.flat().length} greedy=${g.toFixed(2)} target=${lo}-${hi}`);
 }
 console.log(JSON.stringify(out));
 }
