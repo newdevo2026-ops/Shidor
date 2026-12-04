@@ -1,6 +1,6 @@
 // Level generator for Lot Logic. Run: node tools/gen.mjs > tools/levels.json
 // Rules, modelled exactly as the game runs them:
-//  - columns start empty. A column belongs to one car type (model + paint) while it fills.
+//  - each column starts with 1..R-1 identical cars and belongs to that car type (model + paint).
 //  - a car released from the bank goes to the column of its type if there is one; otherwise it
 //    circles the loop (FIFO queue). 5 cars circling with nowhere to go = level lost.
 //  - a column holding R identical cars clears and frees up (also when no car of its type is left).
@@ -35,7 +35,7 @@ export function step(L,s,l){
   const c=n.ct.indexOf(t);if(c>=0)n.cn[c]++;else n.loop.push(t);
   settle(L,n);if(n.loop.length>=K)n.dead=true;return n;
 }
-export const init=L=>({ct:Array(L.C).fill(-1),cn:Array(L.C).fill(0),loop:[],p:[0,0,0],dead:false});
+export const init=L=>({ct:L.init.map(x=>x[0]),cn:L.init.map(x=>x[1]),loop:[],p:[0,0,0],dead:false});
 const key=s=>s.ct.join(',')+'|'+s.cn.join(',')+'|'+s.p.join(',')+'|'+s.loop.join(',');
 export const bankDone=(L,s)=>s.p.every((x,i)=>x>=L.lanes[i].length);
 export const won=(L,s)=>bankDone(L,s)&&!s.dead&&!s.loop.length&&s.ct.every(t=>t<0);
@@ -54,13 +54,15 @@ function build(li,seed,mix){
   if(same){models=shuf(MODELS.slice(),r).slice(0,nt)}
   else{const seenB=new Set();models=[];for(const m of shuf(MODELS.slice(),r)){if(seenB.has(BRAND(m)))continue;seenB.add(BRAND(m));models.push(m);if(models.length===nt)break}}
   const types=models.map(m=>({m,b:BRAND(m),p:Math.floor(r()*PAINTS[BRAND(m)])}));
-  const cnt=types.map((_,i)=>i<dbl?2*R:R);
+  // the first C types already stand in the columns; the bank completes them
+  const init=types.slice(0,C).map((_,c)=>[c,1+Math.floor(r()*(R-1))]);
+  const cnt=types.map((_,i)=>(i<C?R-init[i][1]:R)+(i>=nt-dbl?R:0));
   // start from batches in random order, then scramble by `mix`
   const order=shuf(types.map((_,i)=>i),r);const seq=[];for(const i of order)for(let k=0;k<cnt[i];k++)seq.push(i);
   const sw=Math.floor(seq.length*(.2+mix*2.2));for(let k=0;k<sw;k++){const i=Math.floor(r()*seq.length),j=Math.min(seq.length-1,i+1+Math.floor(r()*(2+mix*16)));[seq[i],seq[j]]=[seq[j],seq[i]]}
   const lab=seq.map((_,i)=>i%3);shuf(lab,r);
   const lanes=[[],[],[]];seq.forEach((t,i)=>lanes[lab[i]].push(t));
-  return{C,R,types,lanes,mb,r};
+  return{C,R,types,init,lanes,mb,r};
 }
 if(process.argv[1].endsWith('gen.mjs')){
 const out=[];
@@ -70,7 +72,8 @@ for(let li=0;li<P.length;li++){
     const d=g<lo?lo-g:g>hi?g-hi:0;if(!best||d<best.d)best={L,g,d};if(d===0)break}
   const{L,g}=best,r=L.r;
   const lanes=L.lanes.map(ln=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,k>0&&r()<L.mb?1:0]}));
-  out.push({C:L.C,R:L.R,K,hard:li===9||li===19?1:0,lanes,g:+g.toFixed(2)});
+  const cols=L.init.map(([t,n])=>{const T=L.types[t];return[T.b,T.m,T.p,n]});
+  out.push({C:L.C,R:L.R,K,hard:li===9||li===19?1:0,cols,lanes,g:+g.toFixed(2)});
   console.error(`L${li+1} ${L.C}x${L.R} types=${L.types.length} cars=${L.lanes.flat().length} greedy=${g.toFixed(2)} target=${lo}-${hi}`);
 }
 console.log(JSON.stringify(out));
