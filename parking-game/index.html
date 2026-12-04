@@ -551,7 +551,7 @@ function startLevel(li){
   G=g;resize();
   g.cols.forEach(col=>col.forEach(car=>{const p=slotPos(car.c,car.k);car.x=p.x;car.y=p.y-20;car.a=Math.PI/2;car.alpha=0;tween(.35+car.k*.06,e=>car.alpha=e,eOut)}));
   g.lanes.forEach((ln,l)=>ln.forEach((car,i)=>{const p=bankPos(l,i);car.x=p.x;car.y=p.y+30;car.a=-Math.PI/2;car.sc=bankScale();car.alpha=0;tween(.4+i*.05,e=>car.alpha=e,eOut)}));
-  $('#hLvl').innerHTML='שלב '+(li+1)+(g.hard?' · <i style="color:#ff6b70;font-style:normal">קשה</i>':'')+(g.pro?' · מומחה':'');$('#hReg').textContent=g.reg.n;hud();
+  $('#hLvl').textContent='שלב '+(li+1)+(g.pro?' · מומחה':'');$('#hReg').innerHTML=g.reg.n+(g.hard?' · <i style="color:#ff6b70;font-style:normal;font-weight:700">שלב קשה</i>':'');hud();
 }
 const freeCount=()=>G.cars.filter(c=>c.inLoop&&!c.tgt).length;
 const bankLeft=()=>G.lanes.reduce((a,l)=>a+l.length,0);
