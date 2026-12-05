@@ -15,13 +15,20 @@ const PAINTS={audi:6,bmw:6,merc:5,mazda:5,toyota:5,ferrari:5,lambo:6,porsche:6,m
 const K=5;
 // columns, depth, car types, types with a double batch, allow two models of one marque, covered bank ratio,
 // win rate target for a player who only sees the screen (see smartRate)
-const P=[
+let P=[
  [3,3,4,0,0,0,[.95,1]],[3,3,5,0,0,0,[.9,1]],[3,4,5,0,0,0,[.85,1]],[4,4,6,0,0,.05,[.8,1]],[4,4,7,0,0,.05,[.75,.97]],
  [3,4,7,0,0,.08,[.7,.95]],[4,5,7,0,0,.08,[.7,.92]],[4,5,8,0,1,.1,[.65,.9]],[4,5,8,1,1,.1,[.6,.85]],
  [4,5,9,0,1,.12,[.3,.45]],
  [4,5,8,0,1,.1,[.6,.85]],[4,5,9,0,1,.12,[.58,.82]],[3,5,7,0,1,.12,[.55,.8]],[4,5,9,1,1,.12,[.52,.78]],[4,5,10,0,1,.15,[.5,.75]],
  [4,5,10,1,1,.15,[.48,.72]],[3,5,8,1,1,.15,[.45,.7]],[4,5,10,1,1,.18,[.42,.67]],[4,5,11,0,1,.18,[.4,.65]],
  [4,5,11,1,1,.2,[.25,.4]]];
+// levels 21-100: ten-level regions, the last level of each is hard; difficulty keeps rising slowly
+for(let li=20;li<100;li++){const d=(li-20)/79,j=li%10,hard=j===9;
+  const C=hard?4:[4,4,3,4,5,4,3,4,5][j];
+  const nt=Math.min(14,9+Math.round(3*d)+(C===5?1:0)-(C===3?2:0)+(hard?1:0));
+  const dbl=Math.min(2,1+Math.floor(1.6*d)+(hard?1:0)),mb=+(.15+.17*d+(hard?.03:0)).toFixed(2);
+  const c=hard?.36-.14*d:.62-.27*d+(4.5-j)*.015,w=hard?.06:.1;
+  P.push([C,5,nt,dbl,1,mb,[+(c-w).toFixed(2),+(c+w).toFixed(2)]])}
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // state: ct[c] type or -1, cn[c] count, loop FIFO of types, p lane pointers
@@ -82,12 +89,12 @@ if(process.argv[1].endsWith('gen.mjs')){
 const out=[];
 for(let li=0;li<P.length;li++){
   const[lo,hi]=P[li][6];let best=null;
-  for(let a=0;a<600;a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);const g=smartRate(L,rng(a+5));if(g===0||!solve(L))continue;
+  for(let a=0;a<(li<20?600:260);a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);const g=smartRate(L,rng(a+5));if(g===0)continue;
     const d=g<lo?lo-g:g>hi?g-hi:0;if(!best||d<best.d)best={L,g,d};if(d===0)break}
   const{L,g}=best,r=L.r;
   const lanes=L.lanes.map((ln,l)=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,L.hide[l][k]?1:0]}));
   const cols=L.init.map(([t,n])=>{const T=L.types[t];return[T.b,T.m,T.p,n]});
-  out.push({C:L.C,R:L.R,K,hard:li===9||li===19?1:0,cols,lanes,g:+g.toFixed(2)});
+  out.push({C:L.C,R:L.R,K,hard:li%10===9?1:0,cols,lanes,g:+g.toFixed(2)});
   console.error(`L${li+1} ${L.C}x${L.R} types=${L.types.length} cars=${L.lanes.flat().length} fair-player wins=${g.toFixed(2)} target=${lo}-${hi}`);
 }
 console.log(JSON.stringify(out));
