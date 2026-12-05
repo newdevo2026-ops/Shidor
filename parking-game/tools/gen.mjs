@@ -13,14 +13,15 @@ const MODELS=['rs6','r8','m3','x5m','g63','s580','mx5','rx7','supra','lc300','sf
 const BRAND=m=>({rs6:'audi',r8:'audi',m3:'bmw',x5m:'bmw',g63:'merc',s580:'merc',mx5:'mazda',rx7:'mazda',supra:'toyota',lc300:'toyota',sf90:'ferrari',f296:'ferrari',huracan:'lambo',urus:'lambo',p911:'porsche',taycan:'porsche',cooper:'mini',jcw:'mini',wrangler:'jeep',w392:'jeep'})[m];
 const PAINTS={audi:6,bmw:6,merc:5,mazda:5,toyota:5,ferrari:5,lambo:6,porsche:6,mini:5,jeep:6};
 const K=5;
-// columns, depth, car types, types with a double batch, allow two models of one marque, covered bank ratio, greedy win target
+// columns, depth, car types, types with a double batch, allow two models of one marque, covered bank ratio,
+// win rate target for a player who only sees the screen (see smartRate)
 const P=[
- [3,3,4,0,0,0,[.85,1]],[3,3,5,0,0,0,[.75,1]],[3,4,5,0,0,0,[.65,.95]],[4,4,6,0,0,.05,[.55,.9]],[4,4,7,0,0,.05,[.5,.85]],
- [3,4,7,0,0,.1,[.45,.8]],[4,5,7,0,0,.1,[.4,.75]],[4,5,8,0,1,.1,[.35,.7]],[4,5,8,1,1,.15,[.3,.6]],
- [4,5,10,0,1,.2,[.03,.18]],
- [4,5,9,0,1,.15,[.3,.55]],[4,5,9,1,1,.15,[.25,.5]],[3,5,8,0,1,.2,[.22,.45]],[4,5,10,0,1,.2,[.2,.4]],[4,5,10,1,1,.2,[.17,.37]],
- [4,5,11,0,1,.25,[.14,.33]],[3,5,9,1,1,.25,[.12,.3]],[4,5,11,1,1,.25,[.1,.27]],[4,5,12,0,1,.3,[.08,.24]],
- [4,5,12,1,1,.3,[.01,.09]]];
+ [3,3,4,0,0,0,[.95,1]],[3,3,5,0,0,0,[.9,1]],[3,4,5,0,0,0,[.85,1]],[4,4,6,0,0,.05,[.8,1]],[4,4,7,0,0,.05,[.75,.97]],
+ [3,4,7,0,0,.08,[.7,.95]],[4,5,7,0,0,.08,[.7,.92]],[4,5,8,0,1,.1,[.65,.9]],[4,5,8,1,1,.1,[.6,.85]],
+ [4,5,9,0,1,.12,[.3,.45]],
+ [4,5,8,0,1,.1,[.6,.85]],[4,5,9,0,1,.12,[.58,.82]],[3,5,7,0,1,.12,[.55,.8]],[4,5,9,1,1,.12,[.52,.78]],[4,5,10,0,1,.15,[.5,.75]],
+ [4,5,10,1,1,.15,[.48,.72]],[3,5,8,1,1,.15,[.45,.7]],[4,5,10,1,1,.18,[.42,.67]],[4,5,11,0,1,.18,[.4,.65]],
+ [4,5,11,1,1,.2,[.25,.4]]];
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // state: ct[c] type or -1, cn[c] count, loop FIFO of types, p lane pointers
@@ -47,6 +48,18 @@ function greedyRate(L,r,N=120){let ok=0;for(let t=0;t<N;t++){let s=init(L);
   for(;;){if(bankDone(L,s)){if(won(L,s))ok++;break}const opts=[];for(let l=0;l<3;l++){const nx=step(L,s,l);if(!nx||nx.dead)continue;opts.push({nx,g:nx.loop.length<=s.loop.length})}
     if(!opts.length)break;const good=opts.filter(o=>o.g);const pool=good.length&&r()<.85?good:opts;s=pool[Math.floor(r()*pool.length)].nx}}
   return ok/N}
+// A player who sees only what is on screen: the first VIS cars of each lane, covered cars unknown
+// (a lane's front car is always uncovered). Looks a few releases ahead using only known cars.
+const VIS=4;
+function evalS(L,s){if(s.dead)return -1e9;if(won(L,s))return 1e9;return 2*s.p.reduce((a,x)=>a+x,0)-8*s.loop.length+s.cn.reduce((a,x)=>a+x,0)*.5}
+function look(L,s,root,d){const base=evalS(L,s);if(d===0||s.dead||bankDone(L,s))return base;let best=-1e18;
+  for(let l=0;l<3;l++){const i=s.p[l];if(i>=L.lanes[l].length||i>=root[l]+VIS||(L.hide[l][i]&&i!==root[l]))continue;const nx=step(L,s,l);if(!nx)continue;best=Math.max(best,look(L,nx,root,d-1))}
+  return best===-1e18?base:Math.max(best,base-20)}
+export function smartRate(L,r,N=40,depth=3){let ok=0;for(let t=0;t<N;t++){let s=init(L);
+  for(;;){if(bankDone(L,s)){if(won(L,s))ok++;break}const opts=[];
+    for(let l=0;l<3;l++){const nx=step(L,s,l);if(!nx||nx.dead)continue;opts.push({nx,v:look(L,nx,s.p,depth-1)+r()*3})}
+    if(!opts.length)break;opts.sort((a,b)=>b.v-a.v);s=(r()<.08&&opts.length>1?opts[1]:opts[0]).nx}}
+  return ok/N}
 function build(li,seed,mix){
   const[C,R,nt,dbl,same,mb]=P[li];const r=rng(seed);
   // pick car types: whole marques first (so look-alike siblings only appear where allowed)
@@ -62,19 +75,20 @@ function build(li,seed,mix){
   const sw=Math.floor(seq.length*(.2+mix*2.2));for(let k=0;k<sw;k++){const i=Math.floor(r()*seq.length),j=Math.min(seq.length-1,i+1+Math.floor(r()*(2+mix*16)));[seq[i],seq[j]]=[seq[j],seq[i]]}
   const lab=seq.map((_,i)=>i%3);shuf(lab,r);
   const lanes=[[],[],[]];seq.forEach((t,i)=>lanes[lab[i]].push(t));
-  return{C,R,types,init,lanes,mb,r};
+  const hide=lanes.map(ln=>ln.map((_,k)=>k>0&&r()<mb));
+  return{C,R,types,init,lanes,hide,mb,r};
 }
 if(process.argv[1].endsWith('gen.mjs')){
 const out=[];
 for(let li=0;li<P.length;li++){
   const[lo,hi]=P[li][6];let best=null;
-  for(let a=0;a<700;a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);if(!solve(L))continue;const g=greedyRate(L,rng(a+5));
+  for(let a=0;a<600;a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);const g=smartRate(L,rng(a+5));if(g===0||!solve(L))continue;
     const d=g<lo?lo-g:g>hi?g-hi:0;if(!best||d<best.d)best={L,g,d};if(d===0)break}
   const{L,g}=best,r=L.r;
-  const lanes=L.lanes.map(ln=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,k>0&&r()<L.mb?1:0]}));
+  const lanes=L.lanes.map((ln,l)=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,L.hide[l][k]?1:0]}));
   const cols=L.init.map(([t,n])=>{const T=L.types[t];return[T.b,T.m,T.p,n]});
   out.push({C:L.C,R:L.R,K,hard:li===9||li===19?1:0,cols,lanes,g:+g.toFixed(2)});
-  console.error(`L${li+1} ${L.C}x${L.R} types=${L.types.length} cars=${L.lanes.flat().length} greedy=${g.toFixed(2)} target=${lo}-${hi}`);
+  console.error(`L${li+1} ${L.C}x${L.R} types=${L.types.length} cars=${L.lanes.flat().length} fair-player wins=${g.toFixed(2)} target=${lo}-${hi}`);
 }
 console.log(JSON.stringify(out));
 }
