@@ -659,7 +659,11 @@ function fifo(t){let best=null;for(const c of G.cars){if(!c.inLoop||c.dest!=null
 function toCol(car,c){const g=G;car.inLoop=false;car.dest=c;car.c=c;car.k=g.colCars[c].length;car.gen=g.gen[c];g.colCars[c].push(car)}
 function settle(){const g=G;let ch=true;while(ch){ch=false;
   for(let c=0;c<g.C;c++){const t=g.colT[c];if(t&&(g.colCars[c].length>=g.R||remaining(t)===0)){g.colCars[c].forEach(x=>x.clr=true);g.colT[c]=null;g.colCars[c]=[];g.gen[c]++;g.done++;ch=true}}
-  for(let c=0;c<g.C;c++){if(g.colT[c])continue;const f=fifo(null);if(!f)break;g.colT[c]=tk(f);toCol(f,c);let x;while(g.colCars[c].length<g.R&&(x=fifo(tk(f))))toCol(x,c);ch=true}}}
+  const free=[];for(let c=0;c<g.C;c++)if(!g.colT[c])free.push(c);
+  while(free.length){const f=fifo(null);if(!f)break;const c=nearestCol(f,free);free.splice(free.indexOf(c),1);g.colT[c]=tk(f);toCol(f,c);let x;while(g.colCars[c].length<g.R&&(x=fifo(tk(f))))toCol(x,c);ch=true}}}
+/* the free column this car will reach first along the loop; one still being emptied counts as farther */
+function nearestCol(f,free){if(!Lay)return free[0];const s0=f.st==='loop'?((f.s%Lay.P)+Lay.P)%Lay.P:0;let best=free[0],bd=1e9;
+  for(const c of free){let d=((endS(c,0)-s0)%Lay.P+Lay.P)%Lay.P;if(G.cars.some(o=>o.c===c&&!o.vgone&&o.dest!=null&&o.st!=='clr'))d+=Lay.P*.6;if(d<bd){bd=d;best=c}}return best}
 /* linked cars leave the bank together and need room in the loop for all of them */
 function groupAt(lane,i){let a=i;while(a>0&&lane[a-1].link)a--;let e=a;while(lane[e].link&&e+1<lane.length)e++;return[a,e-a+1]}
 function release(l,i,picked){
@@ -684,7 +688,8 @@ function release(l,i,picked){
 function crush(x){
   const g=G,c=x.c,a=g.colCars[c],i=a.indexOf(x);if(i<0)return;if(!useAb('hammer'))return;
   SFX.crash();vib([30,40,70]);
-  a.splice(i,1);a.forEach((o,j)=>o.k=j);x.dest=null;x.fv=true;kill(x);
+  a.splice(i,1);x.dest=null;x.fv=true;kill(x);
+  G.cars.filter(o=>o.c===c&&o.gen===x.gen&&!o.vgone&&(o.st==='col'||o.st==='park')&&o!==x).sort((p,q)=>p.k-q.k).forEach((o,j)=>o.k=j);
   if(!a.length)g.colT[c]=null;
   settle();hud();
 }
@@ -705,7 +710,8 @@ function drive(car,pts,o={}){
 }
 const loopSpeed=()=>(S.fast?330:230)*(G&&G.lanes&&G.lanes.every(l=>!l.length)?2.2:1);
 /* a car may turn into its column once the previous batch has left and earlier cars of its batch are in */
-const canPark=car=>!G.cars.some(o=>o!==car&&o.c===car.c&&!o.vgone&&o.dest!=null&&(o.gen<car.gen||(o.gen===car.gen&&o.q<car.q&&!(o.st==='park'||o.st==='col'))));
+const canPark=car=>!G.cars.some(o=>o!==car&&o.c===car.c&&!o.vgone&&o.dest!=null&&o.gen<car.gen&&o.st!=='clr');
+const nextSlot=car=>G.cars.filter(o=>o!==car&&o.c===car.c&&o.gen===car.gen&&!o.vgone&&(o.st==='park'||o.st==='col')).length;
 function update(dt){
   const g=G;g.time+=dt;const v=loopSpeed()*dt,gap=Lay.CL*1.25;
   const waiting=g.cars.filter(c=>c.st==='wait').sort((a,b)=>a.q-b.q);
@@ -729,7 +735,7 @@ function update(dt){
     if(car.st==='loop'){
       const s0=car.s;car.s+=v;const p=posAt(car.s);car.x=p.x;car.y=p.y;car.a=lerpA(car.a,p.a,1-Math.exp(-dt*25));car.sc+=(1-car.sc)*k;
       if(car.dest!=null){const ts=endS(car.dest,0),a0=((s0%Lay.P)+Lay.P)%Lay.P,d=((ts-a0)%Lay.P+Lay.P)%Lay.P;
-        if(d<=v+.001&&canPark(car)){const e=endPt(car.dest,0),q=colSlot(car);car.st='park';SFX.load();
+        if(d<=v+.001&&canPark(car)){car.k=nextSlot(car);const e=endPt(car.dest,0),q=colSlot(car);car.st='park';SFX.load();
           drive(car,[{x:car.x,y:car.y},{x:e.x,y:e.y},{x:q.x,y:Math.max(e.y+8,q.y-40)},q]).then(()=>{if(car.st==='park'){car.st='col';car.flash=.6}})}}
     }
   }
