@@ -6,6 +6,8 @@
 //  - a column holding R identical cars clears and frees up (also when no car of its type is left).
 //  - a free column is taken by the car that entered the loop first; loop cars of the same type
 //    follow it in, in loop order.
+//  - linked cars in the bank (2-3 in a row) leave together; they need room in the loop for all
+//    of them, as if none found a column.
 //  - the level is won when the bank is empty and every column has cleared.
 // Each level is checked solvable by exhaustive search, and difficulty is tuned by how often
 // a sensible greedy player wins.
@@ -14,7 +16,7 @@ const BRAND=m=>({rs6:'audi',r8:'audi',m3:'bmw',x5m:'bmw',g63:'merc',s580:'merc',
 const PAINTS={audi:6,bmw:6,merc:5,mazda:5,toyota:5,ferrari:5,lambo:6,porsche:6,mini:5,jeep:6};
 const K=5;
 // columns, depth, car types, types with a double batch, allow two models of one marque, covered bank ratio,
-// win rate target for a player who only sees the screen (see smartRate)
+// win rate target for a player who only sees the screen (see smartRate), [linked-group rate, largest group]
 let P=[
  [3,3,4,0,0,0,[.95,1]],[3,3,5,0,0,0,[.9,1]],[3,4,5,0,0,0,[.85,1]],[4,4,6,0,0,.05,[.8,1]],[4,4,7,0,0,.05,[.75,.97]],
  [3,4,7,0,0,.08,[.7,.95]],[4,5,7,0,0,.08,[.7,.92]],[4,5,8,0,1,.1,[.65,.9]],[4,5,8,1,1,.1,[.6,.85]],
@@ -28,7 +30,9 @@ for(let li=20;li<100;li++){const d=(li-20)/79,j=li%10,hard=j===9;
   const nt=Math.min(14,9+Math.round(3*d)+(C===5?1:0)-(C===3?2:0)+(hard?1:0));
   const dbl=Math.min(2,1+Math.floor(1.6*d)+(hard?1:0)),mb=+(.15+.17*d+(hard?.03:0)).toFixed(2);
   const c=hard?.36-.14*d:.62-.27*d+(4.5-j)*.015,w=hard?.06:.1;
-  P.push([C,5,nt,dbl,1,mb,[+(c-w).toFixed(2),+(c+w).toFixed(2)]])}
+  // deeper columns (6) from region 5; linked cars from region 3, groups of three from about level 50
+  const R=li>=40&&(hard||j%3===1)?6:5,C2=R===6?Math.min(C,4):C;
+  P.push([C2,R,nt,dbl,1,mb,[+(c-w).toFixed(2),+(c+w).toFixed(2)],[+(.12+.25*d).toFixed(2),d<.35?2:3]])}
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // state: ct[c] type or -1, cn[c] count, loop FIFO of types, p lane pointers
@@ -37,11 +41,15 @@ function remaining(L,s,t){let n=0;for(let l=0;l<3;l++)for(let i=s.p[l];i<L.lanes
 export function settle(L,s){let ch=true;while(ch){ch=false;
   for(let c=0;c<L.C;c++){const t=s.ct[c];if(t>=0&&(s.cn[c]>=L.R||remaining(L,s,t)===0)){s.ct[c]=-1;s.cn[c]=0;ch=true}}
   for(let c=0;c<L.C;c++){if(s.ct[c]>=0)continue;if(!s.loop.length)break;const t=s.loop.shift();s.ct[c]=t;s.cn[c]=1;let i;while(s.cn[c]<L.R&&(i=s.loop.indexOf(t))>=0){s.loop.splice(i,1);s.cn[c]++}ch=true}}}
+export function groupSize(L,l,i){let g=1;const lk=L.link&&L.link[l];while(lk&&lk[i+g-1]&&i+g<L.lanes[l].length)g++;return g}
 export function step(L,s,l){
-  const t=L.lanes[l][s.p[l]];if(t===undefined||s.dead)return null;
-  const n=clone(s);n.p[l]++;
-  const c=n.ct.indexOf(t);if(c>=0)n.cn[c]++;else n.loop.push(t);
-  settle(L,n);if(n.loop.length>=K)n.dead=true;return n;
+  if(s.p[l]>=L.lanes[l].length||s.dead)return null;
+  const g=groupSize(L,l,s.p[l]);if(s.loop.length+g>K)return null;
+  const n=clone(s);
+  for(let k=0;k<g;k++){const t=L.lanes[l][n.p[l]];n.p[l]++;
+    const c=n.ct.indexOf(t);if(c>=0)n.cn[c]++;else n.loop.push(t);
+    settle(L,n)}
+  if(n.loop.length>=K)n.dead=true;return n;
 }
 export const init=L=>({ct:L.init.map(x=>x[0]),cn:L.init.map(x=>x[1]),loop:[],p:[0,0,0],dead:false});
 const key=s=>s.ct.join(',')+'|'+s.cn.join(',')+'|'+s.p.join(',')+'|'+s.loop.join(',');
@@ -83,7 +91,9 @@ function build(li,seed,mix){
   const lab=seq.map((_,i)=>i%3);shuf(lab,r);
   const lanes=[[],[],[]];seq.forEach((t,i)=>lanes[lab[i]].push(t));
   const hide=lanes.map(ln=>ln.map((_,k)=>k>0&&r()<mb));
-  return{C,R,types,init,lanes,hide,mb,r};
+  const[lr,mg]=P[li][7]||[0,1],link=lanes.map(ln=>ln.map(()=>false));
+  if(lr>0)lanes.forEach((ln,l)=>{for(let i=0;i<ln.length;){if(r()<lr){const g=Math.min(ln.length-i,mg>2&&r()<.35?3:2);for(let k=0;k<g-1;k++)link[l][i+k]=true;i+=g}else i++}});
+  return{C,R,types,init,lanes,hide,link,mb,r};
 }
 if(process.argv[1].endsWith('gen.mjs')){
 const out=[];
@@ -92,10 +102,10 @@ for(let li=0;li<P.length;li++){
   for(let a=0;a<(li<20?600:260);a++){const L=build(li,li*100003+a*7919+11,(a%40)/40);const g=smartRate(L,rng(a+5));if(g===0)continue;
     const d=g<lo?lo-g:g>hi?g-hi:0;if(!best||d<best.d)best={L,g,d};if(d===0)break}
   const{L,g}=best,r=L.r;
-  const lanes=L.lanes.map((ln,l)=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,L.hide[l][k]?1:0]}));
+  const lanes=L.lanes.map((ln,l)=>ln.map((t,k)=>{const T=L.types[t];return[T.b,T.m,T.p,L.hide[l][k]?1:0,L.link[l][k]?1:0]}));
   const cols=L.init.map(([t,n])=>{const T=L.types[t];return[T.b,T.m,T.p,n]});
   out.push({C:L.C,R:L.R,K,hard:li%10===9?1:0,cols,lanes,g:+g.toFixed(2)});
-  console.error(`L${li+1} ${L.C}x${L.R} types=${L.types.length} cars=${L.lanes.flat().length} fair-player wins=${g.toFixed(2)} target=${lo}-${hi}`);
+  console.error(`L${li+1} ${L.C}x${L.R} links=${L.link.flat().filter(Boolean).length} types=${L.types.length} cars=${L.lanes.flat().length} fair-player wins=${g.toFixed(2)} target=${lo}-${hi}`);
 }
 console.log(JSON.stringify(out));
 }
