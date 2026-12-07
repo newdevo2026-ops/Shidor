@@ -13,7 +13,11 @@
 // a sensible greedy player wins.
 const MODELS=['rs6','r8','m3','x5m','g63','s580','mx5','rx7','supra','lc300','sf90','f296','huracan','urus','p911','taycan','cooper','jcw','wrangler','w392'];
 const BRAND=m=>({rs6:'audi',r8:'audi',m3:'bmw',x5m:'bmw',g63:'merc',s580:'merc',mx5:'mazda',rx7:'mazda',supra:'toyota',lc300:'toyota',sf90:'ferrari',f296:'ferrari',huracan:'lambo',urus:'lambo',p911:'porsche',taycan:'porsche',cooper:'mini',jcw:'mini',wrangler:'jeep',w392:'jeep'})[m];
-const PAINTS={audi:6,bmw:6,merc:5,mazda:5,toyota:5,ferrari:5,lambo:6,porsche:6,mini:5,jeep:6};
+const HEX={"audi": ["#8a8d8f", "#4b4e52", "#e7e8e7", "#141618", "#a51b1f", "#1d3f8f"], "bmw": ["#0f5a3f", "#8d9297", "#1b4fa8", "#e3bd1d", "#16181b", "#ecedeb"], "merc": ["#17191c", "#eeeeec", "#6d7174", "#7a1520", "#1d4a3a"], "mazda": ["#9e0f1a", "#5f6366", "#ededea", "#7d8487", "#1d2c4a"], "toyota": ["#a3151d", "#e4c11b", "#ecedec", "#55595d", "#6b5a44"], "ferrari": ["#c4121b", "#efbd10", "#1f3478", "#efeee8", "#7d8186"], "lambo": ["#68b81b", "#ec6a10", "#f2bd12", "#1c48a8", "#131313", "#4b2a6b"], "porsche": ["#a9adb1", "#c11b1f", "#eec31c", "#1fa3c9", "#cfcdc6", "#4fa63a"], "mini": ["#b3121b", "#193a2b", "#4e90bf", "#eae9e3", "#141518"], "jeep": ["#b11c22", "#4e5640", "#1f73b5", "#4d5054", "#ededed", "#9fca2a"]};
+const PAINTS=Object.fromEntries(Object.entries(HEX).map(([b,a])=>[b,a.length]));
+// two car types of one marque must never look alike: their paints must be clearly different
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const near=(b,p,q)=>{const a=rgb(HEX[b][p]),c=rgb(HEX[b][q]);return Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2])<150};
 const K=5;
 // columns, depth, car types, types with a double batch, allow two models of one marque, covered bank ratio,
 // win rate target for a player who only sees the screen (see smartRate), [linked-group rate, largest group]
@@ -81,7 +85,9 @@ function build(li,seed,mix){
   let models;
   if(same){models=shuf(MODELS.slice(),r).slice(0,nt)}
   else{const seenB=new Set();models=[];for(const m of shuf(MODELS.slice(),r)){if(seenB.has(BRAND(m)))continue;seenB.add(BRAND(m));models.push(m);if(models.length===nt)break}}
-  const types=models.map(m=>({m,b:BRAND(m),p:Math.floor(r()*PAINTS[BRAND(m)])}));
+  const types=[];for(const m of models){const b=BRAND(m),n=PAINTS[b];let p=Math.floor(r()*n);
+    for(let k=0;k<n&&types.some(t=>t.b===b&&near(b,t.p,p));k++)p=(p+1)%n;
+    types.push({m,b,p})}
   // the first C types already stand in the columns; the bank completes them
   const init=types.slice(0,C).map((_,c)=>[c,1+Math.floor(r()*(R-1))]);
   const cnt=types.map((_,i)=>(i<C?R-init[i][1]:R)+(i>=nt-dbl?R:0));
