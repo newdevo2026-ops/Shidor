@@ -352,7 +352,7 @@ function build(world,level){
     const I=ITEMS[it.t];it.id=i;it.col=pick(I.v,R);
     const[w,h,nat]=SPR[it.col];it.S=nat*.34*I.f*P.size*(.92+R()*.16);it.rw=it.S*w/Math.max(w,h);it.rh=it.S*h/Math.max(w,h);
     let r=R(),z=zones[zones.length-1];for(const q of zones){if(r<q.w){z=q;break}r-=q.w}
-    if(z.ln){const[[x0,y0],[x1,y1]]=z.ln,t=R();it.x=x0+(x1-x0)*t;it.y=y0+(y1-y0)*t-it.rh*.42;it.r=(R()-.5)*14}
+    if(z.ln){const[[x0,y0],[x1,y1]]=z.ln,t=R();it.x=x0+(x1-x0)*t;it.ly=y0+(y1-y0)*t;it.y=it.ly-it.rh*.42;it.r=(R()-.5)*14}
     else{
       let p=null;
       if(R()<P.piles){const c=pick(z.piles,R);for(let k=0;k<12&&!p;k++){const x=c[0]+(R()-.5)*320,y=c[1]+(R()-.5)*180;if(inZone(z,x,y))p=[x,y]}}
@@ -361,6 +361,15 @@ function build(world,level){
     it.x=Math.max(50,Math.min(W-50,it.x));it.y=Math.max(50,Math.min(H-50,it.y));
     it.sw=P.moving&&!z.ln&&R()<.35;it.fl=!!room.float&&R()<.5;
   });
+  // list items never sit in the strips hidden under the top bar, the tray or the side buttons: swap them with clutter
+  const ok=safeSpot();
+  const put=(it,x,y,r,ly)=>{it.x=x;it.r=r;it.ly=ly;it.y=ly==null?y:ly-it.rh*.42};
+  const clutter=inst.filter(i=>!i.target);
+  for(const a of inst){if(!a.target||ok(a))continue;
+    const o=Math.floor(R()*clutter.length);
+    for(let k=0;k<clutter.length;k++){const b=clutter[(o+k)%clutter.length];
+      const A=[a.x,a.y,a.r,a.ly],B=[b.x,b.y,b.r,b.ly];put(a,...B);if(!ok(a)){put(a,...A);continue}
+      put(b,...A);[a.sw,b.sw]=[b.sw,a.sw];break}}
   inst.sort((a,b)=>(a.y+(R()-.5)*110)-(b.y+(R()-.5)*110));
   // every target keeps at least ~half of itself uncovered
   for(let pass=0;pass<4;pass++){
@@ -421,7 +430,7 @@ function ensureVisible(){
       const r=g.getBoundingClientRect();let hit=0;
       for(let fy=.1;fy<.95;fy+=.1)for(let fx=.1;fx<.95;fx+=.1){if(itemAt(r.left+r.width*fx,r.top+r.height*fy)===g)hit++}
       if(hit<12){
-        if(lifted.has(it.id)){it.x=Math.max(80,Math.min(W-80,it.x+it.S*.75*(it.id%2?1:-1)));it.y+=it.S*.25;
+        if(lifted.has(it.id)){const ox=it.x,oy=it.y;it.x=Math.max(80,Math.min(W-80,it.x+it.S*.75*(it.id%2?1:-1)));it.y+=it.S*.25;if(!safeSpot()(it)){it.x=ox;it.y=oy-it.S*.25}
           g.setAttribute('transform',`translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.r.toFixed(1)})`)}
         lifted.add(it.id);$('items').appendChild(g);moved++}
     }
@@ -447,10 +456,14 @@ setInterval(()=>{if(!G||G.done||!$('menuOv').hidden||!$('worldOv').hidden||docum
 /* ---------- camera ---------- */
 const padT=()=>cw<560?70:80,padB=()=>$('tray').classList.contains('min')?56:(cw<560?150:160);
 function coverS(){return Math.max(cw/W,ch/H)}
+// world-space test: is this spot visible with the tray open, even fully zoomed out?
+function safeSpot(){const s=coverS(),top=(cw<560?70:80)/s,bot=H-(cw<560?150:160)/s,side=90/s,low=H-((cw<560?150:160)+(getComputedStyle($('zoom')).display==='none'?90:400))/s;
+  return it=>{const hx=it.rw*.35,hy=it.rh*.35;
+    return it.y-hy>top&&it.y+hy<bot&&it.x-hx>0&&it.x+hx<W&&!((it.x-hx<side||it.x+hx>W-side)&&it.y+hy>low)}}
 function clamp(){
   view.s=Math.max(coverS(),Math.min(coverS()*3.4,view.s));
-  view.ox=Math.min(84,Math.max(cw-W*view.s,view.ox));
-  view.oy=Math.min(padT(),Math.max(ch-H*view.s-padB(),view.oy));
+  view.ox=Math.min(0,Math.max(cw-W*view.s,view.ox));
+  view.oy=Math.min(0,Math.max(ch-H*view.s,view.oy));
   $('cam').setAttribute('transform',`matrix(${view.s} 0 0 ${view.s} ${view.ox} ${view.oy})`);
 }
 function cover(){view.s=coverS()*(cw<700?1.15:1);view.ox=(cw-W*view.s)/2;view.oy=ch/2-H*.62*view.s;clamp()}
