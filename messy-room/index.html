@@ -24,7 +24,7 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 /* top: categories */
 #top{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:0 64px;pointer-events:none;z-index:3}
 .box{pointer-events:auto;display:flex;align-items:center;gap:8px;border-radius:16px;padding:6px 12px 6px 8px;transition:transform .25s}
-.box svg{width:38px;height:38px;flex:none}
+.box svg,.box img{width:38px;height:38px;flex:none;object-fit:contain}
 .box span{font-weight:500;font-size:15px;white-space:nowrap}
 .box b,.pill{background:var(--teal);color:#21423c;border:1.5px solid rgba(33,66,60,.35);border-radius:999px;padding:0 9px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .box.bump{transform:scale(1.12)}
@@ -44,7 +44,8 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 #cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:4px}
 #cards::-webkit-scrollbar{display:none}
 .card{flex:none;width:84px;border-radius:14px;background:light-dark(#fff,#3a3028);border:1.5px solid var(--edge);display:flex;flex-direction:column;align-items:center;padding:6px 4px 6px;position:relative;transition:opacity .3s}
-.card svg{width:48px;height:48px}
+.card svg,.card img{width:48px;height:48px;object-fit:contain}
+.fly img{width:100%;height:100%;object-fit:contain}
 .card span{font-size:13px;text-align:center;line-height:1.1;margin-top:2px;min-height:2.2em;display:flex;align-items:center}
 .card b{position:absolute;top:4px;inset-inline-start:4px;background:var(--honey);color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px;font-weight:600}
 .card.done{opacity:.45}.card.done b{background:#6aa56a}
@@ -90,9 +91,9 @@ body.trayMin #hintBtn{bottom:64px}body.trayMin #zoom{bottom:130px}
 @media(max-width:560px){
   #top{padding:0 60px;gap:5px;top:8px}
   .box{padding:4px 6px;gap:4px;flex-direction:column;border-radius:14px}
-  .box svg{width:30px;height:30px}.box span{display:none}
+  .box svg,.box img{width:30px;height:30px}.box span{display:none}
   #lvl{display:none}#lvlMini{display:inline}#menuBtn{top:8px}
-  .card{width:74px}.card svg{width:42px;height:42px}
+  .card{width:74px}.card svg,.card img{width:42px;height:42px}
   #hintBtn{bottom:140px}
 }
 @media(prefers-reduced-motion:reduce){.sw,.ring{animation:none}.fly{transition-duration:.01s}}
@@ -146,7 +147,7 @@ const A='style="fill:var(--a)"';
 
 /* ---------- categories & items (each drawn in a 100×100 box) ---------- */
 const CATS={
-  clothes:{name:'בגדים',icon:['tshirt','#c9867a']},
+  clothes:{name:'בגדים',icon:['tshirt','clothes/tshirt-red']},
   books:{name:'ספרים',icon:['book','#5f7f9a']},
   toys:{name:'צעצועים',icon:['teddy']},
   snacks:{name:'חטיפים',icon:['can','#d9534f']},
@@ -154,13 +155,19 @@ const CATS={
   kitchen:{name:'כלי מטבח',icon:['mug','#7f9bb3']}
 };
 const ITEMS={
- tshirt:{n:'חולצה',c:'clothes',v:['#7f9bb3','#c9867a','#9fb59a','#e3c36b'],d:`<path d="M32 16 L42 12 Q50 22 58 12 L68 16 L88 32 L78 46 L70 40 L70 88 L30 88 L30 40 L22 46 L12 32 Z" ${A}/><path d="M30 42 L30 88 L39 88 L37 46Z" fill="#000" fill-opacity=".1" stroke="none"/><path d="M42 12 Q50 22 58 12" fill="none"/><path d="M56 46 h8 v8 h-8z" fill="none" stroke-width="2.4"/>`},
- pants:{n:'מכנסיים',c:'clothes',v:['#6f8aa6','#8a9b6e','#b9a089'],d:`<path d="M28 12 L72 12 L76 90 L56 90 L50 42 L44 90 L24 90 Z" ${A}/><path d="M28 22 L72 22 M50 22 L50 42 M34 22 Q36 32 44 32 M66 22 Q64 32 56 32" fill="none"/><path d="M24 90 L28 30 L34 30 L32 90Z" fill="#000" fill-opacity=".1" stroke="none"/>`},
- sock:{n:'גרב',c:'clothes',v:['#e39b36','#7f9bb3','#c9867a'],d:`<path d="M36 8 L62 8 L62 56 L82 70 Q92 84 78 91 Q70 95 60 88 L42 76 Q33 70 36 60 Z" fill="#f4ede1"/><path d="M36 14 H62 V24 H36Z" ${A}/><path d="M36 28 H62" style="stroke:var(--a)" stroke-width="4"/><path d="M68 76 Q76 70 84 74 Q91 85 78 91 Q70 95 62 88Z" ${A}/>`},
- cap:{n:'כובע מצחייה',c:'clothes',v:['#7f9bb3','#c9867a','#5f8a7a'],d:`<path d="M74 58 L96 62 Q98 73 86 73 L60 71 L62 62Z" ${A}/><path d="M78 64 L92 66" fill="none" stroke-opacity=".4"/><path d="M16 66 Q14 28 50 26 Q82 26 80 62 Z" ${A}/><path d="M48 27 Q40 44 42 64 M51 27 Q64 42 64 62" fill="none" stroke-opacity=".45"/><circle cx="50" cy="26" r="3.5" fill="${O}"/><path d="M18 52 Q24 34 40 30" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4"/>`},
- sunhat:{n:'כובע קש',c:'clothes',v:['#c9867a','#7f9bb3','#8fae8b'],d:`<ellipse cx="50" cy="64" rx="46" ry="17" fill="#ead2a0"/><path d="M14 66 Q50 82 86 66" fill="none" stroke-opacity=".25"/><path d="M28 62 Q28 30 50 30 Q72 30 72 62 Q50 70 28 62Z" fill="#ead2a0"/><path d="M28.6 53 Q50 61 71.4 53 L71.8 60 Q50 68 28.3 60Z" ${A}/><path d="M66 58 l12 -9 l1 14 Z" ${A}/>`},
- sneaker:{n:'נעל',c:'clothes',v:['#e9e2d6','#c9867a','#7f9bb3'],d:`<path d="M8 74 L10 44 Q20 37 30 44 L36 52 L52 56 Q76 58 88 68 Q94 74 92 80 L10 80Z" ${A}/><path d="M8 76 L92 76 L92 86 Q50 90 8 86Z" fill="#f7f1e6"/><path d="M33 48 L45 56 M38 46 L49 53 M43 45 L52 51" fill="none"/><path d="M60 64 Q72 64 80 70" fill="none" stroke="#e39b36" stroke-width="4"/>`},
- scarf:{n:'צעיף',c:'clothes',v:['#c9867a','#e39b36','#8a9b6e'],d:`<path d="M56 44 L70 88 L54 91 L44 48Z" ${A}/><path d="M14 26 Q50 44 86 26 L84 40 Q50 58 16 40Z" ${A}/><path d="M56 86 l-2 9 M62 86 l0 9 M68 85 l2 8" fill="none"/><path d="M48 58 L60 55 M52 70 L64 67" fill="none" stroke="#fff" stroke-opacity=".6"/>`},
+ tshirt:{n:'חולצה',c:'clothes',img:['clothes/tshirt-blue','clothes/tshirt-red']},
+ sweater:{n:'סוודר',c:'clothes',img:['clothes/sweater']},
+ pants:{n:'מכנסיים',c:'clothes',img:['clothes/jeans','clothes/pants-green']},
+ sock:{n:'גרב',c:'clothes',img:['clothes/sock-striped','clothes/sock-pink']},
+ cap:{n:'כובע מצחייה',c:'clothes',img:['clothes/cap']},
+ sunhat:{n:'כובע קש',c:'clothes',img:['clothes/sunhat']},
+ sneaker:{n:'נעל ספורט',c:'clothes',img:['clothes/sneaker']},
+ shoe:{n:'נעל',c:'clothes',img:['clothes/shoe']},
+ scarf:{n:'צעיף',c:'clothes',img:['clothes/scarf']},
+ beanie:{n:'כובע צמר',c:'clothes',img:['clothes/beanie']},
+ hoodie:{n:'קפוצ׳ון',c:'clothes',img:['clothes/hoodie']},
+ dress:{n:'שמלה',c:'clothes',img:['clothes/dress']},
+ flipflop:{n:'כפכף',c:'clothes',img:['clothes/flipflop']},
  book:{n:'ספר',c:'books',v:['#b5654f','#5f7f9a','#8a9b6e','#d9a441'],d:`<path d="M26 16 L82 16 L82 92 L26 92Z" fill="#f7f1e6"/><path d="M30 92 L80 92" fill="none" stroke-opacity=".3"/><rect x="20" y="10" width="58" height="78" rx="4" ${A}/><rect x="20" y="10" width="10" height="78" fill="#000" fill-opacity=".15" stroke="none"/><rect x="38" y="24" width="30" height="16" rx="2" fill="#f7f1e6"/><path d="M42 32 H64" fill="none" stroke-width="2.4"/>`},
  magazine:{n:'מגזין',c:'books',v:['#9fb59a','#e2a38c','#9db3c9'],d:`<path d="M6 28 L50 36 L50 88 L6 80Z" fill="#fbf6ec"/><path d="M50 36 L94 28 L94 80 L50 88Z" fill="#fbf6ec"/><path d="M12 37 L44 43 L44 62 L12 56Z" ${A} stroke="none"/><path d="M22 54 Q24 44 30 42 Q30 52 22 54Z" fill="#6b8f5e" stroke="none"/><path d="M56 43 L88 37 M56 51 L88 45 M56 59 L88 53 M56 67 L80 62 M12 66 L44 72 M12 74 L36 78" fill="none" stroke-width="2.2" stroke-opacity=".45"/>`},
  notebook:{n:'מחברת',c:'books',v:['#e39b36','#7f9bb3','#c9867a'],d:`<rect x="26" y="10" width="54" height="80" rx="5" ${A}/><rect x="40" y="24" width="30" height="16" rx="2" fill="#fbf6ec"/>${range(16,88,10).map(y=>`<path d="M20 ${y} q8 -5 10 1" fill="none" stroke-width="3"/>`).join('')}<rect x="68" y="10" width="6" height="80" fill="#000" fill-opacity=".12" stroke="none"/>`},
@@ -187,6 +194,16 @@ const ITEMS={
  plant:{n:'עציץ',c:null,v:['#c9867a'],d:`<ellipse cx="36" cy="34" rx="10" ry="22" transform="rotate(-30 36 34)" fill="#8fae8b"/><ellipse cx="64" cy="34" rx="10" ry="22" transform="rotate(30 64 34)" fill="#8fae8b"/><ellipse cx="50" cy="28" rx="10" ry="24" fill="#a3c09d"/><path d="M30 62 L70 62 L64 94 L36 94Z" ${A}/><rect x="26" y="56" width="48" height="10" rx="3" ${A}/>`},
  pillow:{n:'כרית',c:null,v:['#d9a441','#9fb59a','#c9867a'],d:`<path d="M12 28 Q50 20 88 28 Q94 50 88 74 Q50 82 12 74 Q6 50 12 28Z" ${A}/><path d="M24 40 Q50 34 76 40" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4"/>`}
 };
+
+// drawn sprites: file -> [width, height, size in the source sheet (keeps relative scale)]
+const SPR={'clothes/tshirt-blue':[360,333,395],'clothes/tshirt-red':[360,338,404],'clothes/sweater':[360,333,373],'clothes/jeans':[256,360,439],'clothes/pants-green':[263,360,425],'clothes/sock-striped':[234,360,371],'clothes/sock-pink':[252,360,365],'clothes/cap':[360,275,380],'clothes/sunhat':[360,249,432],'clothes/sneaker':[360,265,375],'clothes/shoe':[360,245,380],'clothes/scarf':[289,360,413],'clothes/beanie':[312,306,312],'clothes/hoodie':[322,360,413],'clothes/dress':[273,360,420],'clothes/flipflop':[360,268,365]};
+for(const k in ITEMS)if(ITEMS[k].img)ITEMS[k].v=ITEMS[k].img;
+const src=n=>`assets/${n}.webp`;
+const MASK={};
+function loadMask(n){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const[w,h]=SPR[n],k=Math.min(1,128/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height).data,a=new Uint8Array(c.width*c.height);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];
+  MASK[n]={w:c.width,h:c.height,a}}catch(e){}res()};im.onerror=()=>res();im.src=src(n)})}
 
 /* ---------- rooms ---------- */
 function planks(y0,y1,vx,vy,col,step=150){
@@ -284,7 +301,8 @@ function build(level){
   const zones=room.zones.map(z=>({...z,piles:z.sit?[]:Array.from({length:z.x1-z.x0>900?5:2},()=>({x:z.x0+R()*(z.x1-z.x0),y:z.y0+R()*(z.y1-z.y0)}))}));
   inst.forEach((it,i)=>{
     const I=ITEMS[it.t];it.id=i;it.col=pick(I.v,R);
-    it.S=118*P.size*(it.t==='magazine'||it.t==='towel'?1.25:1)*(it.t==='spoon'||it.t==='watch'?.85:1)*(.9+R()*.2);
+    if(I.img){const[w,h,nat]=SPR[it.col];it.S=nat*.36*P.size*(.92+R()*.16);it.rw=it.S*w/Math.max(w,h);it.rh=it.S*h/Math.max(w,h)}
+    else it.S=118*P.size*(it.t==='magazine'||it.t==='towel'?1.25:1)*(it.t==='spoon'||it.t==='watch'?.85:1)*(.9+R()*.2);
     let r=R(),z=zones[zones.length-1];for(const q of zones){if(r<q.w){z=q;break}r-=q.w}
     if(z.sit){it.x=z.x0+R()*(z.x1-z.x0);it.y=z.sit-it.S*.38;it.r=(R()-.5)*16}
     else{
@@ -317,14 +335,15 @@ sound=saved.sound!==false;
 const save=()=>{try{localStorage.setItem('messyRoom2',JSON.stringify({level:G?G.level:0,sound}))}catch(e){}};
 
 const use=(t,col)=>`<use href="#s-${t}" width="100" height="100" style="--a:${col||ITEMS[t].v[0]}"/>`;
-const icon=(t,col)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${use(t,col)}</svg>`;
-$('defs').innerHTML=Object.entries(ITEMS).map(([k,v])=>`<symbol id="s-${k}" viewBox="0 0 100 100" overflow="visible"><g stroke="${O}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${v.d}</g></symbol>`).join('');
+const icon=(t,col)=>ITEMS[t].img?`<img src="${src(col||ITEMS[t].v[0])}" alt="" draggable="false">`:`<svg viewBox="0 0 100 100" aria-hidden="true">${use(t,col)}</svg>`;
+$('defs').innerHTML=Object.entries(ITEMS).filter(([k,v])=>!v.img).map(([k,v])=>`<symbol id="s-${k}" viewBox="0 0 100 100" overflow="visible"><g stroke="${O}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${v.d}</g></symbol>`).join('');
 
 function start(level,restore){
   G={...build(level),found:new Set(),mistakes:0,hints:0,elapsed:0,cool:0,done:false};
+  G.byId=new Map(G.inst.map(i=>[i.id,i]));
   if(restore){for(const id of restore.found||[])G.found.add(id);G.mistakes=restore.mistakes|0;G.hints=restore.hints|0;G.elapsed=restore.elapsed|0}
   $('bg').innerHTML=G.room.bg();
-  $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}" transform="translate(${i.x.toFixed(1)} ${i.y.toFixed(1)}) rotate(${i.r.toFixed(1)})"><g class="in"><use href="#s-${i.t}" x="${(-i.S/2).toFixed(1)}" y="${(-i.S/2).toFixed(1)}" width="${i.S.toFixed(1)}" height="${i.S.toFixed(1)}" style="--a:${i.col}${i.sw?`;animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s`:''}"${i.sw?' class="sw"':''}/></g></g>`).join('');
+  $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}"${ITEMS[i.t].img?' data-img="1"':''} transform="translate(${i.x.toFixed(1)} ${i.y.toFixed(1)}) rotate(${i.r.toFixed(1)})"><g class="in">${ITEMS[i.t].img?`<image href="${src(i.col)}" x="${(-i.rw/2).toFixed(1)}" y="${(-i.rh/2).toFixed(1)}" width="${i.rw.toFixed(1)}" height="${i.rh.toFixed(1)}" pointer-events="none"${i.sw?` class="sw" style="animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s"`:''}/>`:`<use href="#s-${i.t}" x="${(-i.S/2).toFixed(1)}" y="${(-i.S/2).toFixed(1)}" width="${i.S.toFixed(1)}" height="${i.S.toFixed(1)}" style="--a:${i.col}${i.sw?`;animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s`:''}"${i.sw?' class="sw"':''}/>`}</g></g>`).join('');
   $('fx').innerHTML='';ensureVisible();
   const T=G.P.T;
   $('lvlRoom').textContent=G.room.name;$('lvlTxt').textContent=`רמה ${T+1} · ${level%10+1}/10`;$('lvlMini').textContent=`${G.room.name} · רמה ${T+1} · ${level%10+1}/10`;
@@ -340,7 +359,7 @@ function ensureVisible(){
       const g=document.querySelector(`.it[data-i="${it.id}"]`);
       cam.setAttribute('transform',`matrix(1 0 0 1 ${cw/2-it.x} ${ch/2-it.y})`);
       const r=g.getBoundingClientRect();let hit=0;
-      for(let fy=.1;fy<.95;fy+=.1)for(let fx=.1;fx<.95;fx+=.1){const e=document.elementFromPoint(r.left+r.width*fx,r.top+r.height*fy);if(e&&e.closest('.it')===g)hit++}
+      for(let fy=.1;fy<.95;fy+=.1)for(let fx=.1;fx<.95;fx+=.1){if(itemAt(r.left+r.width*fx,r.top+r.height*fy)===g)hit++}
       if(hit<12){
         if(lifted.has(it.id)){it.x=Math.max(80,Math.min(W-80,it.x+it.S*.75*(it.id%2?1:-1)));it.y+=it.S*.25;
           g.setAttribute('transform',`translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.r.toFixed(1)})`)}
@@ -412,7 +431,16 @@ document.addEventListener('keydown',e=>{if(!$('menuOv').hidden||!$('winOv').hidd
   const m={'+':1.25,'=':1.25,'-':.8}[e.key];if(m)zoomAt(m,cw/2,ch/2);
   const a={ArrowLeft:[90,0],ArrowRight:[-90,0],ArrowUp:[0,90],ArrowDown:[0,-90]}[e.key];if(a){view.ox+=a[0];view.oy+=a[1];clamp();e.preventDefault()}});
 
-function itemAt(x,y){const el=document.elementFromPoint(x,y);const g=el&&el.closest&&el.closest('.it');return g&&sv.contains(g)?g:null}
+// drawn (vector) items are hit by the browser; picture items by their transparency, topmost wins
+function itemAt(x,y){
+  const el=document.elementFromPoint(x,y);let hit=el&&el.closest&&el.closest('.it');if(hit&&!sv.contains(hit))hit=null;
+  const p=new DOMPoint(x,y).matrixTransform($('cam').getScreenCTM().inverse()),gs=$('items').children;
+  for(let k=gs.length-1;k>=0;k--){const g=gs[k];if(g===hit)return g;if(!g.dataset.img)continue;
+    const it=G.byId.get(+g.dataset.i),dx=p.x-it.x,dy=p.y-it.y;if(dx*dx+dy*dy>it.S*it.S*.5)continue;
+    const c=Math.cos(-it.r*Math.PI/180),s=Math.sin(-it.r*Math.PI/180),m=MASK[it.col];if(!m)continue;
+    const u=Math.floor(((dx*c-dy*s)/it.rw+.5)*m.w),v=Math.floor(((dx*s+dy*c)/it.rh+.5)*m.h);
+    if(u>=0&&v>=0&&u<m.w&&v<m.h&&m.a[v*m.w+u]>60)return g}
+  return hit}
 function tapAt(x,y){
   if(!G||G.done)return;
   let g=itemAt(x,y);
@@ -487,7 +515,7 @@ function boot(d){
   if(d&&Number.isInteger(d.level)&&!d.done)start(d.level,d);
   else start(d&&d.done?d.level+1:(saved.level|0));
 }
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
+Promise.all(Object.keys(SPR).map(loadMask)).then(()=>{window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null)});
 }
 </script>
 </body>
