@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>החדר המבולגן</title>
-<meta name="claude:search" content="משחק חיפוש חפצים מאויר במסך מלא: חדרים מבולגנים (חדר שינה, סלון, מטבח) עם חפצים שמונחים זה על זה. מגש תחתון מראה אילו חפצים למצוא וכמה, ולחיצה על חפץ שולחת אותו לארגז הקטגוריה שלו למעלה. הקושי עולה כל עשרה חדרים. Hidden object game, tidy up the room, find the items.">
+<meta name="claude:search" content="משחק חיפוש חפצים מאויר במסך מלא: שישה חדרים מצוירים (חדר שינה, סלון, מטבח, חדר ילדים, חדר רחצה וחדר עבודה) מלאים בחפצים שמונחים זה על זה. מגש תחתון מראה אילו חפצים למצוא וכמה, ולחיצה על חפץ שולחת אותו לארגז הקטגוריה שלו למעלה. הקושי עולה כל עשרה חדרים.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
@@ -66,7 +66,11 @@ body.trayMin #hintBtn{bottom:64px}body.trayMin #zoom{bottom:130px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .fly{position:fixed;z-index:6;pointer-events:none;transition:transform .7s cubic-bezier(.45,-0.25,.35,1),opacity .7s ease-in}
 /* item feedback */
+#items{pointer-events:none}
 .it .in{transform-box:fill-box;transform-origin:50% 60%}
+body.busy #sv{opacity:.55;transition:opacity .2s}
+body.busy::after{content:'';position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:5px solid rgba(255,250,241,.9);border-top-color:var(--honey);animation:spin .8s linear infinite;z-index:9}
+@keyframes spin{to{transform:rotate(1turn)}}
 .it.no .in{animation:no .45s}
 @keyframes no{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(3deg)}}
 .sw{transform-box:fill-box;transform-origin:50% 90%;animation:sw 3.2s ease-in-out infinite}
@@ -145,147 +149,99 @@ const $=id=>document.getElementById(id);
 const range=(a,b,s)=>{const r=[];for(let x=a;x<b;x+=s)r.push(x);return r};
 const A='style="fill:var(--a)"';
 
-/* ---------- categories & items (each drawn in a 100×100 box) ---------- */
+/* ---------- categories & items (illustrated sprites) ---------- */
 const CATS={
-  clothes:{name:'בגדים',icon:['tshirt','clothes/tshirt-red']},
-  books:{name:'ספרים',icon:['book','#5f7f9a']},
-  toys:{name:'צעצועים',icon:['teddy']},
-  snacks:{name:'חטיפים',icon:['can','#d9534f']},
-  gadgets:{name:'אביזרים',icon:['headphones','#5f7f9a']},
-  kitchen:{name:'כלי מטבח',icon:['mug','#7f9bb3']}
+  clothes:{name:'בגדים',icon:'clothes/tshirt-red'},
+  books:{name:'ספרים וכתיבה',icon:'books/book-stack'},
+  toys:{name:'צעצועים',icon:'toys/teddy'},
+  food:{name:'אוכל',icon:'snacks/apple'},
+  gadgets:{name:'אביזרים',icon:'gadgets/headphones'},
+  kitchen:{name:'כלי מטבח',icon:'kitchen/mug'},
+  home:{name:'לבית',icon:'decor/plant'}
 };
-const ITEMS={
- tshirt:{n:'חולצה',c:'clothes',img:['clothes/tshirt-blue','clothes/tshirt-red']},
- sweater:{n:'סוודר',c:'clothes',img:['clothes/sweater']},
- pants:{n:'מכנסיים',c:'clothes',img:['clothes/jeans','clothes/pants-green']},
- sock:{n:'גרב',c:'clothes',img:['clothes/sock-striped','clothes/sock-pink']},
- cap:{n:'כובע מצחייה',c:'clothes',img:['clothes/cap']},
- sunhat:{n:'כובע קש',c:'clothes',img:['clothes/sunhat']},
- sneaker:{n:'נעל ספורט',c:'clothes',img:['clothes/sneaker']},
- shoe:{n:'נעל',c:'clothes',img:['clothes/shoe']},
- scarf:{n:'צעיף',c:'clothes',img:['clothes/scarf']},
- beanie:{n:'כובע צמר',c:'clothes',img:['clothes/beanie']},
- hoodie:{n:'קפוצ׳ון',c:'clothes',img:['clothes/hoodie']},
- dress:{n:'שמלה',c:'clothes',img:['clothes/dress']},
- flipflop:{n:'כפכף',c:'clothes',img:['clothes/flipflop']},
- book:{n:'ספר',c:'books',v:['#b5654f','#5f7f9a','#8a9b6e','#d9a441'],d:`<path d="M26 16 L82 16 L82 92 L26 92Z" fill="#f7f1e6"/><path d="M30 92 L80 92" fill="none" stroke-opacity=".3"/><rect x="20" y="10" width="58" height="78" rx="4" ${A}/><rect x="20" y="10" width="10" height="78" fill="#000" fill-opacity=".15" stroke="none"/><rect x="38" y="24" width="30" height="16" rx="2" fill="#f7f1e6"/><path d="M42 32 H64" fill="none" stroke-width="2.4"/>`},
- magazine:{n:'מגזין',c:'books',v:['#9fb59a','#e2a38c','#9db3c9'],d:`<path d="M6 28 L50 36 L50 88 L6 80Z" fill="#fbf6ec"/><path d="M50 36 L94 28 L94 80 L50 88Z" fill="#fbf6ec"/><path d="M12 37 L44 43 L44 62 L12 56Z" ${A} stroke="none"/><path d="M22 54 Q24 44 30 42 Q30 52 22 54Z" fill="#6b8f5e" stroke="none"/><path d="M56 43 L88 37 M56 51 L88 45 M56 59 L88 53 M56 67 L80 62 M12 66 L44 72 M12 74 L36 78" fill="none" stroke-width="2.2" stroke-opacity=".45"/>`},
- notebook:{n:'מחברת',c:'books',v:['#e39b36','#7f9bb3','#c9867a'],d:`<rect x="26" y="10" width="54" height="80" rx="5" ${A}/><rect x="40" y="24" width="30" height="16" rx="2" fill="#fbf6ec"/>${range(16,88,10).map(y=>`<path d="M20 ${y} q8 -5 10 1" fill="none" stroke-width="3"/>`).join('')}<rect x="68" y="10" width="6" height="80" fill="#000" fill-opacity=".12" stroke="none"/>`},
- teddy:{n:'דובי',c:'toys',v:['#d9a066'],d:`<ellipse cx="34" cy="90" rx="11" ry="7" fill="#d9a066"/><ellipse cx="66" cy="90" rx="11" ry="7" fill="#d9a066"/><ellipse cx="50" cy="70" rx="24" ry="22" fill="#d9a066"/><ellipse cx="50" cy="75" rx="12" ry="11" fill="#f0d2a8" stroke="none"/><ellipse cx="25" cy="66" rx="8" ry="12" fill="#d9a066"/><ellipse cx="75" cy="66" rx="8" ry="12" fill="#d9a066"/><circle cx="28" cy="22" r="11" fill="#d9a066"/><circle cx="72" cy="22" r="11" fill="#d9a066"/><circle cx="28" cy="22" r="5" fill="#f0d2a8" stroke="none"/><circle cx="72" cy="22" r="5" fill="#f0d2a8" stroke="none"/><circle cx="50" cy="38" r="23" fill="#d9a066"/><ellipse cx="50" cy="47" rx="10" ry="8" fill="#f0d2a8"/><circle cx="41" cy="35" r="2.8" fill="${O}" stroke="none"/><circle cx="59" cy="35" r="2.8" fill="${O}" stroke="none"/><ellipse cx="50" cy="44" rx="3.6" ry="2.6" fill="${O}" stroke="none"/>`},
- ball:{n:'כדור',c:'toys',v:['#e2725b','#5f8fb0','#e9b949'],d:`<circle cx="50" cy="50" r="36" fill="#fbf6ec"/><path d="M50 14 Q30 50 50 86 Q22 80 14 50 Q22 20 50 14Z" ${A}/><path d="M50 14 Q70 50 50 86 Q78 80 86 50 Q78 20 50 14Z" fill="#8fbfae"/><circle cx="50" cy="50" r="36" fill="none"/><path d="M28 32 Q34 24 42 22" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".7"/>`},
- car:{n:'מכונית צעצוע',c:'toys',v:['#d9654f','#5f8fb0','#e39b36'],d:`<path d="M8 68 L10 50 Q12 44 20 42 L32 40 L44 26 L70 26 L82 42 L90 46 Q94 50 92 68Z" ${A}/><path d="M47 31 H56 V42 H38Z M60 31 H68 L77 42 H60Z" fill="#cfe2e6"/><circle cx="28" cy="70" r="10" fill="${O}"/><circle cx="72" cy="70" r="10" fill="${O}"/><circle cx="28" cy="70" r="4" fill="#d8cfc2" stroke="none"/><circle cx="72" cy="70" r="4" fill="#d8cfc2" stroke="none"/><path d="M14 52 H22" fill="none" stroke="#fff" stroke-opacity=".6"/>`},
- block:{n:'קובייה',c:'toys',v:['#e39b36','#7fa7c9','#d98a7a','#9fb59a'],d:`<path d="M50 12 L86 30 L50 48 L14 30Z" ${A}/><path d="M14 30 L50 48 L50 90 L14 72Z" ${A}/><path d="M14 30 L50 48 L50 90 L14 72Z" fill="#000" fill-opacity=".1"/><path d="M86 30 L50 48 L50 90 L86 72Z" ${A}/><path d="M86 30 L50 48 L50 90 L86 72Z" fill="#000" fill-opacity=".24"/><text x="32" y="76" font-size="26" font-weight="700" text-anchor="middle" fill="#fbf6ec" stroke="none" font-family="Fredoka,sans-serif">א</text>`},
- duck:{n:'ברווזון',c:'toys',v:['#f2c94c'],d:`<path d="M12 58 Q12 86 46 88 Q82 88 88 62 Q78 66 68 60 Q62 52 52 56 Z" fill="#f2c94c"/><circle cx="60" cy="38" r="18" fill="#f2c94c"/><path d="M76 38 Q91 37 93 44 Q85 49 75 46Z" fill="#e9893b"/><circle cx="64" cy="34" r="2.8" fill="${O}" stroke="none"/><path d="M28 66 Q42 56 56 68 Q44 78 28 66Z" fill="#e5b43c"/>`},
- can:{n:'פחית',c:'snacks',v:['#d9534f','#5f8fb0','#9fbf5a'],d:`<rect x="30" y="14" width="40" height="74" rx="7" ${A}/><rect x="58" y="20" width="8" height="64" fill="#000" fill-opacity=".14" stroke="none"/><rect x="35" y="22" width="4" height="60" fill="#fff" fill-opacity=".4" stroke="none"/><path d="M30 42 H70 V62 H30Z" fill="#fbf6ec" fill-opacity=".9"/><path d="M37 57 Q50 45 63 53" fill="none" style="stroke:var(--a)" stroke-width="4.5"/><ellipse cx="50" cy="16" rx="20" ry="5" fill="#d3d6d2"/>`},
- chips:{n:'שקית חטיף',c:'snacks',v:['#e39b36','#9fbf5a','#e2725b'],d:`<path d="M24 14 L30 10 L36 14 L42 10 L48 14 L54 10 L60 14 L66 10 L72 14 L76 14 Q81 50 74 88 L68 92 L62 88 L56 92 L50 88 L44 92 L38 88 L32 92 L26 88 Q19 50 24 14Z" ${A}/><rect x="34" y="24" width="32" height="10" rx="3" fill="#fbf6ec" fill-opacity=".85"/><ellipse cx="50" cy="58" rx="17" ry="15" fill="#fbf6ec"/><path d="M40 60 Q46 50 54 54 Q56 62 48 66Z M50 62 Q58 56 62 62 Q58 68 52 68Z" fill="#f2c94c" stroke-width="2"/>`},
- apple:{n:'תפוח',c:'snacks',v:['#d9534f','#9fbf5a'],d:`<path d="M50 30 Q34 20 22 34 Q12 52 26 74 Q38 92 50 84 Q62 92 74 74 Q88 52 78 34 Q66 20 50 30Z" ${A}/><path d="M50 30 Q50 18 56 10" fill="none"/><path d="M54 18 Q66 8 77 14 Q68 24 54 18Z" fill="#8fae6b"/><path d="M30 44 Q32 37 39 35" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4.5"/>`},
- banana:{n:'בננה',c:'snacks',v:['#f2cf5b'],d:`<path d="M18 28 Q22 74 64 82 Q84 85 92 74 Q80 74 66 70 Q34 58 30 24 Z" fill="#f2cf5b"/><path d="M18 28 L14 18 L26 17 L30 24" fill="#7a5a3a"/><path d="M28 42 Q38 62 64 74" fill="none" stroke-opacity=".35"/>`},
- cookie:{n:'עוגייה',c:'snacks',v:['#d9a566'],d:`<circle cx="50" cy="50" r="36" fill="#d9a566"/><circle cx="50" cy="50" r="30" fill="none" stroke="#c48e52" stroke-width="3"/>${[[38,36],[60,32],[66,56],[44,62],[30,52],[54,48],[56,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.2" fill="#6b4a35" stroke="none"/>`).join('')}`},
- phone:{n:'טלפון',c:'gadgets',v:['#d9654f','#e7c9a9','#5f7f9a'],d:`<rect x="30" y="8" width="40" height="84" rx="9" ${A}/><rect x="35" y="16" width="30" height="66" rx="4" fill="#33414a"/><path d="M40 72 L58 24" stroke="#fff" stroke-opacity=".18" stroke-width="7"/><circle cx="50" cy="87" r="2" fill="${O}" stroke="none"/>`},
- headphones:{n:'אוזניות',c:'gadgets',v:['#5f7f9a','#e39b36','#e9e2d6'],d:`<path d="M20 60 Q18 16 50 16 Q82 16 80 60" fill="none" stroke-width="13"/><path d="M20 60 Q18 16 50 16 Q82 16 80 60" fill="none" style="stroke:var(--a)" stroke-width="6.5"/><rect x="8" y="50" width="22" height="36" rx="9" ${A}/><rect x="70" y="50" width="22" height="36" rx="9" ${A}/><rect x="26" y="55" width="8" height="26" rx="3" fill="${O}"/><rect x="66" y="55" width="8" height="26" rx="3" fill="${O}"/>`},
- glasses:{n:'משקפיים',c:'gadgets',v:['#4a3a2e','#b5654f','#5f7f9a'],d:`<path d="M15 50 L4 38 M85 50 L96 38" fill="none" style="stroke:var(--a)" stroke-width="5.5"/><circle cx="30" cy="54" r="16" fill="#d7e8ec" fill-opacity=".75" style="stroke:var(--a)" stroke-width="5.5"/><circle cx="70" cy="54" r="16" fill="#d7e8ec" fill-opacity=".75" style="stroke:var(--a)" stroke-width="5.5"/><path d="M46 52 Q50 45 54 52" fill="none" style="stroke:var(--a)" stroke-width="5.5"/><path d="M22 50 L28 44 M62 50 L68 44" stroke="#fff" stroke-width="3"/>`},
- watch:{n:'שעון יד',c:'gadgets',v:['#8a6a4f','#5f7f9a','#c9867a'],d:`<rect x="38" y="6" width="24" height="88" rx="6" ${A}/><circle cx="50" cy="50" r="21" fill="#e6dccb"/><circle cx="50" cy="50" r="15" fill="#fbf6ec"/><path d="M50 50 V40 M50 50 L58 54" fill="none"/>`},
- mug:{n:'ספל',c:'kitchen',v:['#e9e2d6','#7f9bb3','#c9867a'],d:`<path d="M66 38 Q88 38 86 56 Q84 72 64 70" fill="none" stroke-width="11"/><path d="M66 38 Q88 38 86 56 Q84 72 64 70" fill="none" style="stroke:var(--a)" stroke-width="5"/><path d="M22 30 L70 30 L66 84 Q46 90 26 84Z" ${A}/><ellipse cx="46" cy="30" rx="24" ry="7" fill="#7a5235"/><path d="M58 40 L56 80" stroke="#000" stroke-opacity=".1" stroke-width="7"/>`},
- plate:{n:'צלחת',c:'kitchen',v:['#9fb59a','#e39b36','#7f9bb3'],d:`<ellipse cx="50" cy="54" rx="45" ry="27" fill="#fbf6ec"/><ellipse cx="50" cy="54" rx="31" ry="17" fill="none" style="stroke:var(--a)" stroke-width="4"/><path d="M44 52 l3 1 M56 58 l2 -1" stroke-width="3"/>`},
- spoon:{n:'כף',c:'kitchen',v:['#cfd3d1'],d:`<g transform="rotate(-35 50 50)"><rect x="46" y="38" width="8" height="56" rx="4" fill="#cfd3d1"/><ellipse cx="50" cy="24" rx="14" ry="19" fill="#cfd3d1"/><path d="M45 14 Q44 24 47 32" fill="none" stroke="#fff" stroke-width="3"/></g>`},
- bowl:{n:'קערה',c:'kitchen',v:['#9fb59a','#e2a38c','#7f9bb3'],d:`<path d="M10 44 L90 44 Q88 84 50 86 Q12 84 10 44Z" ${A}/><ellipse cx="50" cy="44" rx="40" ry="10" fill="#f4ede1"/><path d="M22 60 Q50 68 78 60" fill="none" stroke="#fff" stroke-opacity=".55"/>`},
- hanger:{n:'קולב',c:null,v:['#a9845a'],d:`<path d="M50 32 Q50 22 56 19 Q63 16 62 9 Q61 3 53 4" fill="none" stroke-width="4.5"/><path d="M50 32 L10 64 Q8 70 16 70 L84 70 Q92 70 90 64 Z" fill="none" stroke-width="11"/><path d="M50 32 L10 64 Q8 70 16 70 L84 70 Q92 70 90 64 Z" fill="none" stroke="#a9845a" stroke-width="5.5"/>`},
- towel:{n:'מגבת',c:null,v:['#ead7b4','#9fb59a','#e2a38c'],d:`<rect x="12" y="30" width="76" height="44" rx="9" ${A}/><path d="M12 62 H88" stroke="#fff" stroke-opacity=".7" stroke-width="4"/><path d="M14 44 Q50 38 86 44" fill="none" stroke-opacity=".3"/>`},
- plant:{n:'עציץ',c:null,v:['#c9867a'],d:`<ellipse cx="36" cy="34" rx="10" ry="22" transform="rotate(-30 36 34)" fill="#8fae8b"/><ellipse cx="64" cy="34" rx="10" ry="22" transform="rotate(30 64 34)" fill="#8fae8b"/><ellipse cx="50" cy="28" rx="10" ry="24" fill="#a3c09d"/><path d="M30 62 L70 62 L64 94 L36 94Z" ${A}/><rect x="26" y="56" width="48" height="10" rx="3" ${A}/>`},
- pillow:{n:'כרית',c:null,v:['#d9a441','#9fb59a','#c9867a'],d:`<path d="M12 28 Q50 20 88 28 Q94 50 88 74 Q50 82 12 74 Q6 50 12 28Z" ${A}/><path d="M24 40 Q50 34 76 40" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4"/>`}
-};
+// type: [Hebrew name, category, sprite files, size factor]
+const ITEMS={};
+[
+ ['tshirt','חולצה','clothes','clothes/tshirt-blue clothes/tshirt-red'],['sweater','סוודר','clothes','clothes/sweater'],
+ ['pants','מכנסיים','clothes','clothes/jeans clothes/pants-green'],['sock','גרב','clothes','clothes/sock-striped clothes/sock-pink',.8],
+ ['cap','כובע מצחייה','clothes','clothes/cap',.9],['sunhat','כובע קש','clothes','clothes/sunhat'],['sneaker','נעל ספורט','clothes','clothes/sneaker',.9],
+ ['shoe','נעל','clothes','clothes/shoe',.9],['scarf','צעיף','clothes','clothes/scarf'],['beanie','כובע צמר','clothes','clothes/beanie',.85],
+ ['hoodie','קפוצ׳ון','clothes','clothes/hoodie'],['dress','שמלה','clothes','clothes/dress'],['flipflop','כפכף','clothes','clothes/flipflop',.85],
+ ['slipper','נעל בית','clothes','decor/slipper',.9],
+ ['book','ספר','books','books/book-red books/book-blue',.9],['bookopen','ספר פתוח','books','books/book-open'],['bookstack','ערימת ספרים','books','books/book-stack',1.1],
+ ['magopen','מגזין פתוח','books','books/magazine-open'],['magazine','מגזין','books','books/magazine',.9],['notebook','מחברת','books','books/notebook-spiral',.85],
+ ['sketchbook','יומן','books','books/sketchbook',.85],['pencil','עיפרון','books','books/pencil',.7],['pen','עט','books','books/pen',.7],
+ ['ruler','סרגל','books','books/ruler',.85],['scissors','מספריים','books','books/scissors',.75],['eraser','מחק','books','books/eraser',.6],
+ ['crayons','צבעים','books','books/crayons',.75],['sticky','פתקים','books','books/sticky-notes',.65],['backpack','תיק גב','books','books/backpack',1.2],
+ ['teddy','דובי','toys','toys/teddy',1.05],['bunny','ארנבון','toys','toys/bunny'],['duck','ברווזון','toys','toys/duck',.75],['car','מכונית','toys','toys/car',.85],
+ ['block','קובייה','toys','toys/block',.7],['beachball','כדור ים','toys','toys/beachball',.95],['soccer','כדורגל','toys','toys/soccer',.85],
+ ['robot','רובוט','toys','toys/robot',.9],['dino','דינוזאור','toys','toys/dino',.9],['yoyo','יו-יו','toys','toys/yoyo',.6],['puzzle','חלק פאזל','toys','toys/puzzle',.65],
+ ['kite','עפיפון','toys','toys/kite',1.05],['train','רכבת','toys','toys/train',.95],['top','סביבון','toys','toys/top',.65],['bricks','קוביות לגו','toys','toys/bricks',.85],
+ ['xylophone','קסילופון','toys','toys/xylophone',1.05],
+ ['can','פחית','food','snacks/can-red snacks/can-blue',.7],['juice','מיץ','food','snacks/juice',.7],['water','בקבוק מים','food','snacks/water',.8],
+ ['chips','שקית צ׳יפס','food','snacks/chips',.85],['popcorn','פופקורן','food','snacks/popcorn',.85],['cookie','עוגייה','food','snacks/cookie',.6],
+ ['chocolate','שוקולד','food','snacks/chocolate',.75],['apple','תפוח','food','snacks/apple',.6],['banana','בננה','food','snacks/banana',.75],
+ ['orange','תפוז','food','snacks/orange',.6],['candy','סוכרייה','food','snacks/candy',.6],['cupcake','קאפקייק','food','snacks/cupcake',.65],
+ ['donut','סופגנייה','food','snacks/donut',.65],['sandwich','כריך','food','snacks/sandwich',.75],['pretzel','בייגלה','food','snacks/pretzel',.7],
+ ['phone','טלפון','gadgets','gadgets/phone',.75],['headphones','אוזניות','gadgets','gadgets/headphones',.9],['earbuds','אוזניות אלחוטיות','gadgets','gadgets/earbuds',.55],
+ ['glasses','משקפיים','gadgets','gadgets/glasses',.7],['sunglasses','משקפי שמש','gadgets','gadgets/sunglasses',.7],['watch','שעון יד','gadgets','gadgets/watch',.65],
+ ['controller','שלט משחק','gadgets','gadgets/controller',.8],['tablet','טאבלט','gadgets','gadgets/tablet',.9],['cable','כבל טעינה','gadgets','gadgets/cable',.75],
+ ['camera','מצלמה','gadgets','gadgets/camera',.8],['alarm','שעון מעורר','gadgets','gadgets/alarm',.75],['wallet','ארנק','gadgets','gadgets/wallet',.7],
+ ['keys','מפתחות','gadgets','gadgets/keys',.6],['handbag','תיק יד','gadgets','gadgets/handbag',1.05],['lipstick','שפתון','gadgets','gadgets/lipstick',.5],
+ ['brush','מברשת שיער','gadgets','gadgets/brush',.75],
+ ['mug','ספל','kitchen','kitchen/mug',.7],['plate','צלחת','kitchen','kitchen/plate',.85],['bowl','קערה','kitchen','kitchen/bowl',.8],['spoon','כף','kitchen','kitchen/spoon',.65],
+ ['fork','מזלג','kitchen','kitchen/fork',.65],['kettle','קומקום','kitchen','kitchen/kettle',.95],['pot','סיר','kitchen','kitchen/pot',1.05],['pan','מחבת','kitchen','kitchen/pan',1.05],
+ ['board','קרש חיתוך','kitchen','kitchen/board',.95],['whisk','מטרפה','kitchen','kitchen/whisk',.75],['teacup','כוס תה','kitchen','kitchen/teacup',.7],
+ ['jar','צנצנת','kitchen','kitchen/jar',.7],['salt','מלחייה','kitchen','kitchen/salt',.5],['mitt','כפפת תנור','kitchen','kitchen/mitt',.8],
+ ['dishtowel','מגבת מטבח','kitchen','kitchen/dishtowel',.85],['teapot','קנקן תה','kitchen','kitchen/teapot',.9],
+ ['hanger','קולב','home','decor/hanger',.9],['towel','מגבת','home','decor/towel',.95],['pillow','כרית','home','decor/pillow',1.1],['plant','עציץ','home','decor/plant',1],
+ ['frame','תמונה','home','decor/frame',.85],['candle','נר','home','decor/candle',.65],['basket','סל','home','decor/basket',1.1],['box','קופסה','home','decor/box',1.05],
+ ['blanket','שמיכה','home','decor/blanket',1.15],['lamp','מנורה','home','decor/lamp',1.05],['umbrella','מטרייה','home','decor/umbrella',1.1],
+ ['tissues','טישו','home','decor/tissues',.75],['vase','אגרטל','home','decor/vase',.85],['laundrybag','שק כביסה','home','decor/laundrybag',1.15],['tote','תיק בד','home','decor/tote',1]
+].forEach(([k,n,c,v,f])=>ITEMS[k]={n,c,v:v.split(' '),f:f||1});
 
-// drawn sprites: file -> [width, height, size in the source sheet (keeps relative scale)]
-const SPR={'clothes/tshirt-blue':[360,333,395],'clothes/tshirt-red':[360,338,404],'clothes/sweater':[360,333,373],'clothes/jeans':[256,360,439],'clothes/pants-green':[263,360,425],'clothes/sock-striped':[234,360,371],'clothes/sock-pink':[252,360,365],'clothes/cap':[360,275,380],'clothes/sunhat':[360,249,432],'clothes/sneaker':[360,265,375],'clothes/shoe':[360,245,380],'clothes/scarf':[289,360,413],'clothes/beanie':[312,306,312],'clothes/hoodie':[322,360,413],'clothes/dress':[273,360,420],'clothes/flipflop':[360,268,365]};
-for(const k in ITEMS)if(ITEMS[k].img)ITEMS[k].v=ITEMS[k].img;
+// sprite file -> [width, height, size in its source sheet (keeps relative scale)]
+const SPR={"clothes/tshirt-blue":[360,333,395],"clothes/tshirt-red":[360,338,404],"clothes/sweater":[360,333,373],"clothes/jeans":[256,360,439],"clothes/pants-green":[263,360,425],"clothes/sock-striped":[234,360,371],"clothes/sock-pink":[252,360,365],"clothes/cap":[360,275,380],"clothes/sunhat":[360,249,432],"clothes/sneaker":[360,265,375],"clothes/shoe":[360,245,380],"clothes/scarf":[289,360,413],"clothes/beanie":[312,306,312],"clothes/hoodie":[322,360,413],"clothes/dress":[273,360,420],"clothes/flipflop":[360,268,365],"books/book-red":[360,348,376],"books/book-blue":[360,318,378],"books/book-open":[360,224,433],"books/book-stack":[360,307,385],"books/magazine-open":[360,261,438],"books/magazine":[360,352,370],"books/notebook-spiral":[360,354,377],"books/sketchbook":[360,353,378],"books/pencil":[352,358,358],"books/pen":[345,360,361],"books/ruler":[360,357,376],"books/scissors":[346,360,376],"books/eraser":[337,260,337],"books/crayons":[273,360,375],"books/sticky-notes":[357,322,357],"books/backpack":[307,360,410],"toys/teddy":[298,360,407],"toys/bunny":[328,360,397],"toys/duck":[321,347,347],"toys/car":[360,247,412],"toys/block":[337,342,342],"toys/beachball":[339,337,339],"toys/soccer":[340,339,340],"toys/robot":[239,360,420],"toys/dino":[360,323,410],"toys/yoyo":[331,336,336],"toys/puzzle":[349,325,349],"toys/kite":[269,360,417],"toys/train":[360,320,390],"toys/top":[304,348,348],"toys/bricks":[360,294,412],"toys/xylophone":[360,281,417],"snacks/can-red":[212,360,389],"snacks/can-blue":[211,360,389],"snacks/juice":[217,360,418],"snacks/water":[138,360,430],"snacks/chips":[304,360,415],"snacks/popcorn":[273,360,408],"snacks/cookie":[337,325,337],"snacks/chocolate":[311,360,398],"snacks/apple":[301,359,359],"snacks/banana":[347,359,359],"snacks/orange":[328,325,328],"snacks/candy":[360,292,394],"snacks/cupcake":[287,360,377],"snacks/donut":[360,296,362],"snacks/sandwich":[360,306,397],"snacks/pretzel":[360,313,369],"gadgets/phone":[341,360,363],"gadgets/headphones":[343,360,378],"gadgets/earbuds":[321,271,321],"gadgets/glasses":[360,140,410],"gadgets/sunglasses":[360,140,405],"gadgets/watch":[254,360,372],"gadgets/controller":[360,253,386],"gadgets/tablet":[349,360,389],"gadgets/cable":[360,345,370],"gadgets/camera":[360,249,414],"gadgets/alarm":[260,360,382],"gadgets/wallet":[360,300,387],"gadgets/keys":[360,341,360],"gadgets/handbag":[360,267,414],"gadgets/lipstick":[199,340,340],"gadgets/brush":[350,360,374],"kitchen/mug":[346,321,346],"kitchen/plate":[360,231,420],"kitchen/bowl":[356,288,356],"kitchen/spoon":[352,353,353],"kitchen/fork":[356,360,364],"kitchen/kettle":[338,360,384],"kitchen/pot":[360,268,423],"kitchen/pan":[360,268,421],"kitchen/board":[360,318,402],"kitchen/whisk":[360,360,368],"kitchen/teacup":[360,284,373],"kitchen/jar":[243,360,365],"kitchen/salt":[182,343,343],"kitchen/mitt":[327,360,380],"kitchen/dishtowel":[360,305,402],"kitchen/teapot":[360,271,423],"decor/hanger":[360,284,410],"decor/towel":[360,262,389],"decor/pillow":[360,334,381],"decor/plant":[321,360,376],"decor/frame":[360,337,369],"decor/candle":[322,283,322],"decor/basket":[360,318,388],"decor/box":[346,325,346],"decor/blanket":[360,283,414],"decor/lamp":[232,360,384],"decor/umbrella":[335,360,382],"decor/slipper":[360,234,377],"decor/tissues":[360,335,365],"decor/vase":[251,360,408],"decor/laundrybag":[301,360,375],"decor/tote":[271,360,413]};
 const src=n=>`assets/${n}.webp`;
-const MASK={};
-function loadMask(n){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const[w,h]=SPR[n],k=Math.min(1,128/Math.max(w,h)),c=document.createElement('canvas');
+const MASK={},maskP={};
+function loadMask(n){return maskP[n]||(maskP[n]=new Promise(res=>{const im=new Image();im.onload=()=>{try{const[w,h]=SPR[n],k=Math.min(1,128/Math.max(w,h)),c=document.createElement('canvas');
   c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
   const d=x.getImageData(0,0,c.width,c.height).data,a=new Uint8Array(c.width*c.height);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];
-  MASK[n]={w:c.width,h:c.height,a}}catch(e){}res()};im.onerror=()=>res();im.src=src(n)})}
+  MASK[n]={w:c.width,h:c.height,a}}catch(e){}res()};im.onerror=()=>res();im.src=src(n)}))}
+const loadImg=u=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src=u});
 
-/* ---------- rooms ---------- */
-function planks(y0,y1,vx,vy,col,step=150){
-  return range(-W,2*W,step).map(xb=>{const t=(y0-y1)/(vy-y1),xt=xb+(vx-xb)*t;return`<path d="M${xb} ${y1} L${xt} ${y0}"/>`}).join('').replace(/^/,`<g stroke="${col}" stroke-width="3">`)+'</g>';
-}
-function windowSvg(x,y,w,h){
-  return`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#cfa877" ${st}/><rect x="${x+24}" y="${y+24}" width="${w-48}" height="${h-48}" fill="#dcefe7" ${st}/>
-  <g stroke="none">${[[.2,.75,90,'#a9c79a'],[.45,.85,120,'#97ba8c'],[.8,.7,100,'#a9c79a'],[.65,.95,80,'#86ab7d'],[.1,.95,70,'#86ab7d']].map(([a,b,r,c])=>`<circle cx="${x+24+(w-48)*a}" cy="${y+24+(h-48)*b}" r="${r}" fill="${c}"/>`).join('')}</g>
-  <rect x="${x+24}" y="${y+24}" width="${w-48}" height="${h-48}" fill="none" ${st}/><rect x="${x+w/2-8}" y="${y+24}" width="16" height="${h-48}" fill="#cfa877" ${st}/><rect x="${x+24}" y="${y+h/2-8}" width="${w-48}" height="16" fill="#cfa877" ${st}/>`;
-}
+/* ---------- rooms: painted backgrounds + surfaces where things can lie ----------
+   p: polygon, e: ellipse [cx,cy,rx,ry], ln: a shelf edge things stand on, ex: rect to keep clear, w: share of items */
 const ROOMS=[
- {name:'חדר שינה',cats:['clothes','books','toys','gadgets'],
-  zones:[{sit:562,x0:1180,x1:1580,w:.08},{sit:652,x0:1000,x1:1160,w:.05},{x0:190,x1:870,y0:710,y1:1130,w:.37},{x0:70,x1:1730,y0:1340,y1:1760,w:.35},{x0:1030,x1:1730,y0:960,y1:1330,w:.15}],
-  bg:()=>`<rect width="${W}" height="800" fill="#f3e7d3"/><rect y="600" width="${W}" height="180" fill="#eadabf"/>
-  ${range(0,W,150).map(x=>`<rect x="${x+20}" y="626" width="110" height="128" rx="6" fill="none" stroke="#dcc6a5" stroke-width="4"/>`).join('')}
-  <rect y="590" width="${W}" height="16" fill="#fbf4e8" ${st}/><rect y="776" width="${W}" height="22" fill="#fbf4e8" ${st}/>
-  <rect y="798" width="${W}" height="${H-798}" fill="#e6c9a0"/>${planks(798,H,900,-700,'#d6b68a')}
-  <path d="M1160 800 L1600 800 L1790 1180 L1250 1180Z" fill="#fff" opacity=".2"/>
-  ${windowSvg(1140,100,480,470)}<rect x="1110" y="560" width="540" height="32" rx="6" fill="#dcbb8f" ${st}/>
-  <rect x="300" y="90" width="330" height="230" rx="6" fill="#fbf4e8" stroke="#b08a63" stroke-width="14"/>
-  <g stroke="none"><ellipse cx="420" cy="220" rx="30" ry="70" transform="rotate(-25 420 220)" fill="#9fb59a"/><ellipse cx="500" cy="210" rx="26" ry="62" transform="rotate(20 500 210)" fill="#c9a477"/><circle cx="560" cy="150" r="24" fill="#e39b36"/></g>
-  <ellipse cx="1330" cy="1480" rx="430" ry="165" fill="#d9ab92" ${st}/><ellipse cx="1330" cy="1480" rx="365" ry="128" fill="none" stroke="#f2dccb" stroke-width="8" stroke-dasharray="22 14"/>
-  <rect x="110" y="360" width="820" height="390" rx="44" fill="#8fae8b" ${st}/><rect x="160" y="410" width="720" height="250" rx="26" fill="#9fbc9a" stroke="#7f9e7b" stroke-width="5"/>
-  <path d="M140 700 L900 700 L990 1160 L50 1160Z" fill="#f7f2e9" ${st}/>
-  <rect x="190" y="640" width="280" height="120" rx="46" fill="#fbf8f2" ${st}/><rect x="570" y="640" width="280" height="120" rx="46" fill="#fbf8f2" ${st}/>
-  <path d="M116 860 L924 860 L990 1160 L50 1160Z" fill="#b2c9ab" ${st}/><path d="M116 860 L924 860 L930 892 L110 892Z" fill="#f7f2e9" ${st}/>
-  <path d="M300 940 Q500 980 760 930 M200 1060 Q520 1100 900 1050" fill="none" stroke="#9cb795" stroke-width="5"/>
-  <path d="M50 1160 L990 1160 L990 1262 Q520 1292 50 1262Z" fill="#a2bc9b" ${st}/>
-  <rect x="40" y="1262" width="960" height="54" rx="10" fill="#c9a477" ${st}/><rect x="70" y="1316" width="42" height="40" fill="#a9845a" ${st}/><rect x="928" y="1316" width="42" height="40" fill="#a9845a" ${st}/>
-  <path d="M990 652 L1170 652 L1190 692 L970 692Z" fill="#dcbb8f" ${st}/><rect x="975" y="692" width="210" height="220" fill="#c9a477" ${st}/>
-  <rect x="1000" y="716" width="160" height="80" rx="6" fill="#d6b385" ${st}/><rect x="1000" y="810" width="160" height="80" rx="6" fill="#d6b385" ${st}/><circle cx="1080" cy="756" r="9" fill="#8a6a4f"/><circle cx="1080" cy="850" r="9" fill="#8a6a4f"/>`},
- {name:'סלון',cats:['books','toys','gadgets','snacks'],
-  zones:[{sit:362,x0:1360,x1:1680,w:.06},{sit:582,x0:1360,x1:1680,w:.06},{sit:802,x0:1360,x1:1680,w:.06},{x0:270,x1:1040,y0:760,y1:890,w:.2},{x0:620,x1:1180,y0:1130,y1:1205,w:.1},{x0:70,x1:1730,y0:1400,y1:1760,w:.37},{x0:70,x1:1250,y0:1030,y1:1120,w:.15}],
-  bg:()=>`<rect width="${W}" height="1000" fill="#e4e6d8"/>
-  <g stroke="#d6d9c8" stroke-width="3">${range(60,W,120).map(x=>`<path d="M${x} 0 V990"/>`).join('')}</g>
-  <rect y="980" width="${W}" height="24" fill="#fbf4e8" ${st}/><rect y="1004" width="${W}" height="${H-1004}" fill="#d9b58c"/>${planks(1004,H,900,-900,'#c9a37a',130)}
-  <path d="M260 1080 L1540 1080 L1760 1640 L40 1640Z" fill="#cdd6c2" ${st}/><path d="M330 1120 L1470 1120 L1660 1600 L140 1600Z" fill="none" stroke="#b5c2a9" stroke-width="8" stroke-dasharray="30 16"/>
-  <rect x="380" y="120" width="260" height="190" rx="6" fill="#fbf4e8" stroke="#b08a63" stroke-width="12"/><path d="M400 290 L470 200 L520 250 L570 180 L620 290Z" fill="#9fb59a" stroke="none"/><circle cx="590" cy="160" r="20" fill="#e39b36"/>
-  <rect x="700" y="160" width="180" height="140" rx="6" fill="#fbf4e8" stroke="#b08a63" stroke-width="12"/><circle cx="790" cy="230" r="40" fill="#d9ab92"/>
-  <rect x="1310" y="130" width="420" height="860" rx="10" fill="#b98d62" ${st}/><rect x="1336" y="156" width="368" height="808" fill="#9c744d"/>
-  ${[362,582,802].map(y=>`<rect x="1330" y="${y}" width="380" height="20" fill="#cfa77a" ${st}/>`).join('')}
-  ${[[1345,262,'#b5654f'],[1373,272,'#5f7f9a'],[1401,252,'#8a9b6e'],[1660,482,'#d9a441'],[1632,492,'#b5654f'],[1345,712,'#5f7f9a'],[1373,702,'#e2a38c']].map(([x,y,c])=>`<rect x="${x}" y="${y}" width="26" height="${(y<300?362:y<600?582:802)-y}" fill="${c}" ${st}/>`).join('')}
-  <rect x="1232" y="320" width="14" height="680" fill="#8a6a4f"/><path d="M1180 330 L1300 330 L1270 210 L1210 210Z" fill="#f2e3c6" ${st}/><ellipse cx="1239" cy="1000" rx="50" ry="14" fill="#8a6a4f"/>
-  <path d="M60 860 L180 860 L166 1000 L74 1000Z" fill="#c9867a" ${st}/><g stroke="none"><ellipse cx="90" cy="740" rx="26" ry="110" transform="rotate(-20 90 740)" fill="#8fae8b"/><ellipse cx="150" cy="730" rx="26" ry="120" transform="rotate(18 150 730)" fill="#7fa07a"/><ellipse cx="120" cy="700" rx="24" ry="140" fill="#a3c09d"/></g>
-  <rect x="170" y="470" width="960" height="320" rx="50" fill="#d9a54a" ${st}/><path d="M480 490 V780 M800 490 V780" stroke="#c49338" stroke-width="5"/>
-  <path d="M220 770 L1080 770 L1110 900 L190 900Z" fill="#e3b45c" ${st}/><path d="M650 770 L650 900" stroke="#c49338" stroke-width="5"/>
-  <rect x="110" y="610" width="140" height="390" rx="50" fill="#d29a3f" ${st}/><rect x="1050" y="610" width="140" height="390" rx="50" fill="#d29a3f" ${st}/>
-  <rect x="200" y="890" width="900" height="110" rx="18" fill="#c99540" ${st}/><rect x="220" y="1000" width="30" height="30" fill="#8a6a4f"/><rect x="1050" y="1000" width="30" height="30" fill="#8a6a4f"/>
-  <rect x="580" y="1225" width="26" height="140" fill="#a9845a" ${st}/><rect x="1194" y="1225" width="26" height="140" fill="#a9845a" ${st}/>
-  <path d="M570 1150 L1230 1150 L1270 1220 L530 1220Z" fill="#d6b385" ${st}/><rect x="530" y="1220" width="740" height="30" fill="#c9a477" ${st}/>`},
- {name:'מטבח',cats:['kitchen','snacks','gadgets','toys'],
-  zones:[{sit:542,x0:60,x1:1400,w:.22},{x0:600,x1:1200,y0:1170,y1:1300,w:.18},{x0:70,x1:1730,y0:1530,y1:1760,w:.33},{x0:70,x1:460,y0:980,y1:1500,w:.13},{x0:1350,x1:1730,y0:980,y1:1500,w:.14}],
-  bg:()=>`<defs><pattern id="tiles" width="80" height="40" patternUnits="userSpaceOnUse"><rect width="80" height="40" fill="#f3eee3"/><path d="M0 0.5 H80 M0 20 H80 M0.5 0 V20 M40 20 V40" stroke="#dcd3c2" stroke-width="2"/></pattern>
-  <pattern id="chk" width="240" height="240" patternUnits="userSpaceOnUse"><rect width="240" height="240" fill="#ebdfca"/><rect width="120" height="120" fill="#dccbae"/><rect x="120" y="120" width="120" height="120" fill="#dccbae"/></pattern></defs>
-  <rect width="${W}" height="910" fill="#efe6d4"/><rect y="320" width="1440" height="230" fill="url(#tiles)"/>
-  <rect y="904" width="${W}" height="${H-904}" fill="url(#chk)"/><rect y="896" width="${W}" height="16" fill="#c9b89a"/>
-  <rect x="60" y="60" width="840" height="250" rx="8" fill="#9db39a" ${st}/>${[60,270,480,690].map(x=>`<rect x="${x+16}" y="78" width="178" height="214" rx="6" fill="#a9bea6" ${st}/><rect x="${x+160}" y="170" width="10" height="40" rx="5" fill="#e6d3ae" ${st}/>`).join('')}
-  ${windowSvg(980,90,400,380)}<path d="M1060 380 Q1110 300 1160 380Z" fill="#8fae8b" stroke="none"/>
-  <rect x="1460" y="110" width="300" height="800" rx="22" fill="#f6f2ea" ${st}/><path d="M1460 400 H1760" stroke="${O}" stroke-width="4"/><rect x="1490" y="300" width="14" height="80" rx="7" fill="#cfd3d1" ${st}/><rect x="1490" y="430" width="14" height="140" rx="7" fill="#cfd3d1" ${st}/>
-  <rect x="0" y="574" width="1440" height="330" fill="#9db39a" ${st}/>${range(20,1420,235).map(x=>`<rect x="${x}" y="600" width="210" height="280" rx="6" fill="#a9bea6" ${st}/><rect x="${x+90}" y="620" width="30" height="10" rx="5" fill="#e6d3ae" ${st}/>`).join('')}
-  <rect x="-10" y="540" width="1460" height="36" rx="4" fill="#ece1cc" ${st}/>
-  <path d="M1150 540 V470 Q1150 440 1180 440 H1210" fill="none" stroke="#b9bdb9" stroke-width="16" stroke-linecap="round"/>
-  <ellipse cx="900" cy="1360" rx="420" ry="60" fill="#000" opacity=".08"/>
-  <rect x="470" y="980" width="200" height="230" rx="24" fill="#c99f72" ${st}/><rect x="1130" y="980" width="200" height="230" rx="24" fill="#c99f72" ${st}/>
-  <rect x="870" y="1300" width="60" height="230" fill="#a9845a" ${st}/><ellipse cx="900" cy="1530" rx="160" ry="30" fill="#a9845a" ${st}/>
-  <ellipse cx="900" cy="1262" rx="440" ry="128" fill="#b98d62" ${st}/><ellipse cx="900" cy="1240" rx="440" ry="128" fill="#d6b385" ${st}/>
-  <path d="M560 1500 Q520 1560 520 1640 M590 1500 V1640" stroke="#a9845a" stroke-width="18" stroke-linecap="round"/><path d="M1240 1500 Q1280 1560 1280 1640 M1210 1500 V1640" stroke="#a9845a" stroke-width="18" stroke-linecap="round"/>
-  <ellipse cx="575" cy="1480" rx="120" ry="38" fill="#c99f72" ${st}/><ellipse cx="1225" cy="1480" rx="120" ry="38" fill="#c99f72" ${st}/>`}
+ {id:'bedroom',name:'חדר שינה',cats:['clothes','books','gadgets','home'],zones:[{"p":[[370,930],[840,700],[1250,990],[780,1250]],"w":0.22},{"p":[[300,720],[700,580],[760,690],[400,860]],"w":0.05},{"ln":[[760,590],[980,590]],"w":0.04},{"p":[[0,1220],[660,1300],[760,1380],[1240,1120],[1240,1050],[1800,1100],[1800,1790],[0,1790]],"w":0.57},{"p":[[1270,880],[1580,990],[1780,1100],[1260,1100]],"w":0.12}]},
+ {id:'living',name:'סלון',cats:['books','toys','food','home','gadgets'],zones:[{"p":[[200,860],[840,690],[880,800],[360,1020]],"w":0.18},{"p":[[580,1150],[980,940],[1170,1030],[770,1250]],"w":0.1},{"p":[[240,1280],[1020,890],[1520,1140],[760,1660]],"w":0.24},{"p":[[0,1300],[240,1290],[760,1670],[1500,1150],[1800,1150],[1800,1790],[0,1790]],"w":0.32},{"p":[[1100,840],[1600,1000],[1640,1130],[1450,1130],[1050,900]],"w":0.08},{"ln":[[1670,650],[1780,650]],"w":0.03},{"ln":[[1670,810],[1780,810]],"w":0.03},{"ln":[[1670,970],[1780,970]],"w":0.02}]},
+ {id:'kitchen',name:'מטבח',cats:['kitchen','food','gadgets','toys'],zones:[{"p":[[90,770],[900,470],[1156,536],[260,890]],"ex":[470,560,850,730],"w":0.26},{"e":[914,1160,250,125],"w":0.14},{"ln":[[1370,460],[1680,460]],"w":0.05},{"p":[[0,1160],[300,1180],[1140,820],[1320,860],[1320,1140],[1600,1170],[1800,1100],[1800,1790],[0,1790]],"w":0.55}]},
+ {id:'kids',name:'חדר ילדים',cats:['toys','clothes','books','food'],zones:[{"p":[[290,1000],[660,770],[1090,1070],[660,1300]],"w":0.2},{"p":[[600,630],[900,516],[1060,590],[760,710]],"w":0.1},{"p":[[1160,740],[1300,710],[1600,880],[1490,920]],"w":0.06},{"p":[[0,1100],[140,1050],[700,1400],[1040,1200],[1100,1100],[1500,1020],[1800,1180],[1800,1790],[0,1790]],"w":0.64}]},
+ {id:'bath',name:'חדר רחצה',cats:['home','clothes','gadgets','toys'],zones:[{"p":[[110,910],[640,710],[800,860],[300,1080]],"ex":[330,820,630,980],"w":0.16},{"p":[[820,820],[1000,740],[1600,960],[1440,1110]],"w":0.16},{"p":[[0,1320],[260,1440],[800,1200],[1000,1220],[1320,1340],[1600,1180],[1800,1250],[1800,1790],[0,1790]],"w":0.68}]},
+ {id:'office',name:'חדר עבודה',cats:['books','gadgets','food','home'],zones:[{"p":[[140,770],[750,540],[980,650],[360,930]],"w":0.22},{"ln":[[150,415],[760,255]],"w":0.05},{"ln":[[150,580],[760,400]],"w":0.05},{"p":[[1220,990],[1400,960],[1380,1070],[1240,1110]],"w":0.04},{"e":[1610,1140,90,40],"w":0.03},{"p":[[540,1380],[1140,1030],[1660,1240],[1040,1720]],"w":0.26},{"p":[[0,1100],[360,1200],[700,1020],[1150,860],[1180,1000],[1200,1300],[1540,1360],[1800,1100],[1800,1790],[0,1790]],"w":0.35}]}
 ];
+const roomOf=level=>ROOMS[level%ROOMS.length];
+const inPoly=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+function inZone(z,x,y){
+  if(z.ex&&x>z.ex[0]&&x<z.ex[2]&&y>z.ex[1]&&y<z.ex[3])return false;
+  if(z.e){const[cx,cy,rx,ry]=z.e;return((x-cx)/rx)**2+((y-cy)/ry)**2<=1}
+  return inPoly(x,y,z.p)}
+function bbox(z){if(z.e){const[cx,cy,rx,ry]=z.e;return[cx-rx,cy-ry,cx+rx,cy+ry]}
+  const xs=z.p.map(q=>q[0]),ys=z.p.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
+function inside(z,R){const b=bbox(z);for(let k=0;k<200;k++){const x=b[0]+R()*(b[2]-b[0]),y=b[1]+R()*(b[3]-b[1]);if(inZone(z,x,y))return[x,y]}return[(b[0]+b[2])/2,(b[1]+b[3])/2]}
 
 /* ---------- difficulty: rises every 10 rooms ---------- */
 function params(level){
   const T=Math.floor(level/10),k=level%10;
   return{T,nCats:Math.min(2+Math.ceil(T/2),4),nTypes:Math.min(3+T+(k>=5?1:0),8),per:3+Math.min(T,3),
-    clutter:Math.min(125+T*12+k*2,185),size:Math.max(.6,1.02-.09*T),moving:T>=3,piles:Math.min(.55+.03*T,.68)};
+    clutter:Math.min(115+T*12+k*2,175),size:Math.max(.62,1-.08*T),moving:T>=3,piles:Math.min(.55+.03*T,.68)};
 }
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const shuffle=(arr,R)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=(a,R)=>a[Math.floor(R()*a.length)];
 
 function build(level){
-  const R=rng(level*9973+17),P=params(level),room=ROOMS[level%ROOMS.length];
+  const R=rng(level*9973+17),P=params(level),room=roomOf(level);
   const cats=shuffle(room.cats,R).slice(0,P.nCats);
   const types=[];
   for(let i=0;types.length<P.nTypes&&i<60;i++){
@@ -295,24 +251,25 @@ function build(level){
   const list=types.map(t=>({t,need:Math.max(2,P.per-(R()<.4?1:0))}));
   const inst=[];
   for(const l of list)for(let i=0;i<l.need;i++)inst.push({t:l.t,target:true});
-  const others=Object.keys(ITEMS).filter(t=>!types.includes(t));
-  for(let i=0;i<P.clutter;i++)inst.push({t:pick(others,R),target:false});
-  // piles: a few dense heaps inside the larger zones
-  const zones=room.zones.map(z=>({...z,piles:z.sit?[]:Array.from({length:z.x1-z.x0>900?5:2},()=>({x:z.x0+R()*(z.x1-z.x0),y:z.y0+R()*(z.y1-z.y0)}))}));
+  const others=Object.keys(ITEMS).filter(t=>!types.includes(t)),near=others.filter(t=>room.cats.includes(ITEMS[t].c));
+  for(let i=0;i<P.clutter;i++)inst.push({t:pick(R()<.7?near:others,R),target:false});
+  // piles: a few dense heaps inside the larger surfaces
+  const zones=room.zones.map(z=>{if(z.ln)return z;const b=bbox(z),big=(b[2]-b[0])*(b[3]-b[1])>400000;
+    return{...z,piles:Array.from({length:big?5:2},()=>inside(z,R))}});
   inst.forEach((it,i)=>{
     const I=ITEMS[it.t];it.id=i;it.col=pick(I.v,R);
-    if(I.img){const[w,h,nat]=SPR[it.col];it.S=nat*.36*P.size*(.92+R()*.16);it.rw=it.S*w/Math.max(w,h);it.rh=it.S*h/Math.max(w,h)}
-    else it.S=118*P.size*(it.t==='magazine'||it.t==='towel'?1.25:1)*(it.t==='spoon'||it.t==='watch'?.85:1)*(.9+R()*.2);
+    const[w,h,nat]=SPR[it.col];it.S=nat*.34*I.f*P.size*(.92+R()*.16);it.rw=it.S*w/Math.max(w,h);it.rh=it.S*h/Math.max(w,h);
     let r=R(),z=zones[zones.length-1];for(const q of zones){if(r<q.w){z=q;break}r-=q.w}
-    if(z.sit){it.x=z.x0+R()*(z.x1-z.x0);it.y=z.sit-it.S*.38;it.r=(R()-.5)*16}
+    if(z.ln){const[[x0,y0],[x1,y1]]=z.ln,t=R();it.x=x0+(x1-x0)*t;it.y=y0+(y1-y0)*t-it.rh*.42;it.r=(R()-.5)*14}
     else{
-      if(z.piles.length&&R()<P.piles){const p=pick(z.piles,R);it.x=p.x+(R()-.5)*300;it.y=p.y+(R()-.5)*170}
-      else{it.x=z.x0+R()*(z.x1-z.x0);it.y=z.y0+R()*(z.y1-z.y0)}
-      it.x=Math.max(z.x0,Math.min(z.x1,it.x));it.y=Math.max(z.y0,Math.min(z.y1,it.y));it.r=(R()-.5)*80;
+      let p=null;
+      if(R()<P.piles){const c=pick(z.piles,R);for(let k=0;k<12&&!p;k++){const x=c[0]+(R()-.5)*320,y=c[1]+(R()-.5)*180;if(inZone(z,x,y))p=[x,y]}}
+      [it.x,it.y]=p||inside(z,R);it.r=(R()-.5)*70;
     }
-    it.zi=zones.indexOf(z);it.sw=P.moving&&!z.sit&&R()<.35;
+    it.x=Math.max(50,Math.min(W-50,it.x));it.y=Math.max(50,Math.min(H-50,it.y));
+    it.sw=P.moving&&!z.ln&&R()<.35;
   });
-  inst.sort((a,b)=>a.zi-b.zi||(a.y+(R()-.5)*120)-(b.y+(R()-.5)*120));
+  inst.sort((a,b)=>(a.y+(R()-.5)*110)-(b.y+(R()-.5)*110));
   // every target keeps at least ~half of itself uncovered
   for(let pass=0;pass<4;pass++){
     let moved=false;const done=new Set();
@@ -327,6 +284,10 @@ function build(level){
   }
   return{level,room,P,cats,list,inst};
 }
+// pictures a level needs before it can be shown (hit masks + background)
+const BUILT=new Map();
+function built(level){if(!BUILT.has(level)){if(BUILT.size>3)BUILT.delete(BUILT.keys().next().value);BUILT.set(level,build(level))}return BUILT.get(level)}
+function prep(level){const b=built(level);return Promise.all([...new Set(b.inst.map(i=>i.col))].map(loadMask).concat(loadImg(`assets/rooms/${b.room.id}.webp`)))}
 
 /* ---------- state ---------- */
 let G=null,view={s:1,ox:0,oy:0},cw=innerWidth,ch=innerHeight,sound=true,anim=null;
@@ -334,16 +295,21 @@ let saved={};try{saved=JSON.parse(localStorage.getItem('messyRoom2')||'{}')}catc
 sound=saved.sound!==false;
 const save=()=>{try{localStorage.setItem('messyRoom2',JSON.stringify({level:G?G.level:0,sound}))}catch(e){}};
 
-const use=(t,col)=>`<use href="#s-${t}" width="100" height="100" style="--a:${col||ITEMS[t].v[0]}"/>`;
-const icon=(t,col)=>ITEMS[t].img?`<img src="${src(col||ITEMS[t].v[0])}" alt="" draggable="false">`:`<svg viewBox="0 0 100 100" aria-hidden="true">${use(t,col)}</svg>`;
-$('defs').innerHTML=Object.entries(ITEMS).filter(([k,v])=>!v.img).map(([k,v])=>`<symbol id="s-${k}" viewBox="0 0 100 100" overflow="visible"><g stroke="${O}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${v.d}</g></symbol>`).join('');
+const icon=(t,col)=>`<img src="${src(col||ITEMS[t].v[0])}" alt="" draggable="false">`;
 
+let want=-1;
 function start(level,restore){
+  want=level;document.body.classList.add('busy');
+  prep(level).then(()=>{if(want===level)show(level,restore)});
+  prep(level+1);
+}
+function show(level,restore){
+  document.body.classList.remove('busy');
   G={...build(level),found:new Set(),mistakes:0,hints:0,elapsed:0,cool:0,done:false};
   G.byId=new Map(G.inst.map(i=>[i.id,i]));
   if(restore){for(const id of restore.found||[])G.found.add(id);G.mistakes=restore.mistakes|0;G.hints=restore.hints|0;G.elapsed=restore.elapsed|0}
-  $('bg').innerHTML=G.room.bg();
-  $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}"${ITEMS[i.t].img?' data-img="1"':''} transform="translate(${i.x.toFixed(1)} ${i.y.toFixed(1)}) rotate(${i.r.toFixed(1)})"><g class="in">${ITEMS[i.t].img?`<image href="${src(i.col)}" x="${(-i.rw/2).toFixed(1)}" y="${(-i.rh/2).toFixed(1)}" width="${i.rw.toFixed(1)}" height="${i.rh.toFixed(1)}" pointer-events="none"${i.sw?` class="sw" style="animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s"`:''}/>`:`<use href="#s-${i.t}" x="${(-i.S/2).toFixed(1)}" y="${(-i.S/2).toFixed(1)}" width="${i.S.toFixed(1)}" height="${i.S.toFixed(1)}" style="--a:${i.col}${i.sw?`;animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s`:''}"${i.sw?' class="sw"':''}/>`}</g></g>`).join('');
+  $('bg').innerHTML=`<image href="assets/rooms/${G.room.id}.webp" width="${W}" height="${H}"/>`;
+  $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}" transform="translate(${i.x.toFixed(1)} ${i.y.toFixed(1)}) rotate(${i.r.toFixed(1)})"><g class="in"><image href="${src(i.col)}" x="${(-i.rw/2).toFixed(1)}" y="${(-i.rh/2).toFixed(1)}" width="${i.rw.toFixed(1)}" height="${i.rh.toFixed(1)}"${i.sw?` class="sw" style="animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s"`:''}/></g></g>`).join('');
   $('fx').innerHTML='';ensureVisible();
   const T=G.P.T;
   $('lvlRoom').textContent=G.room.name;$('lvlTxt').textContent=`רמה ${T+1} · ${level%10+1}/10`;$('lvlMini').textContent=`${G.room.name} · רמה ${T+1} · ${level%10+1}/10`;
@@ -369,7 +335,7 @@ function ensureVisible(){
 }
 const remaining=t=>G.inst.filter(i=>i.target&&i.t===t&&!G.found.has(i.id)).length;
 function renderUI(){
-  $('top').innerHTML=G.cats.filter(c=>G.list.some(l=>ITEMS[l.t].c===c)).map(c=>{const ic=CATS[c].icon;return`<div class="box glass" id="box-${c}">${icon(ic[0],ic[1])}<span>${CATS[c].name}</span><b></b></div>`}).join('');
+  $('top').innerHTML=G.cats.filter(c=>G.list.some(l=>ITEMS[l.t].c===c)).map(c=>{return`<div class="box glass" id="box-${c}"><img src="${src(CATS[c].icon)}" alt="" draggable="false"><span>${CATS[c].name}</span><b></b></div>`}).join('');
   $('cards').innerHTML=G.list.map(l=>`<div class="card" id="card-${l.t}">${icon(l.t)}<span>${ITEMS[l.t].n}</span><b></b></div>`).join('');
   updateUI();
 }
@@ -433,14 +399,12 @@ document.addEventListener('keydown',e=>{if(!$('menuOv').hidden||!$('winOv').hidd
 
 // drawn (vector) items are hit by the browser; picture items by their transparency, topmost wins
 function itemAt(x,y){
-  const el=document.elementFromPoint(x,y);let hit=el&&el.closest&&el.closest('.it');if(hit&&!sv.contains(hit))hit=null;
   const p=new DOMPoint(x,y).matrixTransform($('cam').getScreenCTM().inverse()),gs=$('items').children;
-  for(let k=gs.length-1;k>=0;k--){const g=gs[k];if(g===hit)return g;if(!g.dataset.img)continue;
-    const it=G.byId.get(+g.dataset.i),dx=p.x-it.x,dy=p.y-it.y;if(dx*dx+dy*dy>it.S*it.S*.5)continue;
+  for(let k=gs.length-1;k>=0;k--){const g=gs[k],it=G.byId.get(+g.dataset.i),dx=p.x-it.x,dy=p.y-it.y;if(dx*dx+dy*dy>it.S*it.S*.5)continue;
     const c=Math.cos(-it.r*Math.PI/180),s=Math.sin(-it.r*Math.PI/180),m=MASK[it.col];if(!m)continue;
     const u=Math.floor(((dx*c-dy*s)/it.rw+.5)*m.w),v=Math.floor(((dx*s+dy*c)/it.rh+.5)*m.h);
     if(u>=0&&v>=0&&u<m.w&&v<m.h&&m.a[v*m.w+u]>60)return g}
-  return hit}
+  return null}
 function tapAt(x,y){
   if(!G||G.done)return;
   let g=itemAt(x,y);
@@ -515,7 +479,7 @@ function boot(d){
   if(d&&Number.isInteger(d.level)&&!d.done)start(d.level,d);
   else start(d&&d.done?d.level+1:(saved.level|0));
 }
-Promise.all(Object.keys(SPR).map(loadMask)).then(()=>{window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null)});
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
 }
 </script>
 </body>
