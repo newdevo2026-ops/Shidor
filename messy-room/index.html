@@ -26,7 +26,7 @@ html,body{height:100%;margin:0}
 body{background:#e6d6bd;color:var(--txt);font:16px/1.35 Fredoka,Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
-#sv{position:fixed;top:0;left:0;width:100%;height:calc(100% - var(--trayH,0px));display:block;touch-action:none;cursor:grab}
+#sv{position:fixed;top:0;left:0;width:100%;height:calc(100% - var(--trayH,0px));display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 45%,#5b4532,#2e2219)}
 #sv.drag{cursor:grabbing}
 .glass{background:var(--glass);border:1.5px solid var(--edge);box-shadow:0 6px 20px rgba(60,40,20,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 /* top: categories */
@@ -73,6 +73,7 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 /* item feedback */
 #items{pointer-events:none}
 .it .in{transform-box:fill-box;transform-origin:50% 60%}
+.it .sh{fill:url(#shade);pointer-events:none}
 body.busy #sv{opacity:.55;transition:opacity .2s}
 body.busy::after{content:'';position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:5px solid rgba(255,250,241,.9);border-top-color:var(--honey);animation:spin .8s linear infinite;z-index:9}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -133,7 +134,7 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
 </head>
 <body class="pre">
 <svg id="sv" aria-label="הפרטים הקטנים – לחצו על החפצים שברשימה">
-  <defs id="defs"></defs>
+  <defs id="defs"><radialGradient id="shade"><stop offset="0" stop-color="#3a2614" stop-opacity=".32"/><stop offset=".6" stop-color="#3a2614" stop-opacity=".14"/><stop offset="1" stop-color="#3a2614" stop-opacity="0"/></radialGradient></defs>
   <g id="cam"><g id="bg" pointer-events="none"></g><g id="items"></g><g id="fx" pointer-events="none"></g></g>
 </svg>
 
@@ -429,7 +430,7 @@ const WORLDS={
  city:{name:'העיר',fixed:true,rooms:[
   {id:'street',name:'הרחוב הראשי',cats:['vehicles','sports','street'],more:['ct_pigeon','ct_coffee','ct_newspaper','ct_shopbag','ct_umbrella'],mix:['gadgets','clothes','food','toys'],depth:.3,zones:[{"p":[[0,570],[1800,1090],[1800,1680],[1050,1400],[660,1245],[0,980]],"tag":"road","w":0.4},{"p":[[0,375],[330,450],[675,532],[1050,630],[1485,772],[1800,840],[1800,1040],[0,515]],"w":0.35},{"p":[[0,1040],[660,1310],[1050,1468],[1800,1752],[1800,1790],[0,1790]],"w":0.65}]},
   {id:'park',name:'הפארק העירוני',cats:['passers','street'],more:['ct_bicycle','ct_kickscooter','ct_skateboard','ct_stroller','ct_sp_kart'],extra:['duck','goose','dog','squirrel','butterfly','rabbit'],mix:['toys','food','books','clothes'],depth:.3,zones:[{"p":[[0,930],[390,840],[360,630],[630,495],[1425,495],[1410,615],[1140,780],[1050,900],[1140,1050],[1500,1110],[1800,1140],[1800,1790],[0,1790]],"w":1},{"e":[1530,880,300,105],"tag":"water","w":0},{"e":[195,190,190,120],"tag":"tree","w":0},{"e":[1260,190,130,95],"tag":"tree","w":0},{"e":[1640,290,160,110],"tag":"tree","w":0}]},
-  {id:'station',name:'תחנת הרכבת',cats:['passers','street'],more:['ct_tram','ct_bicycle','ct_kickscooter','ct_skateboard','ct_stroller','ct_cart','ct_vespa','ct_motorcycle'],mix:['clothes','gadgets','books','food'],depth:.3,zones:[{"p":[[0,908],[495,732],[705,645],[900,555],[1200,472],[1575,412],[1800,390],[1800,795],[840,1395],[195,1790],[0,1790]],"w":1},{"p":[[1800,900],[1800,1790],[720,1790],[1080,1480]],"tag":"rail","w":0}]}]},
+  {id:'trainstation',name:'תחנת הרכבת',cats:['passers','street'],more:['ct_tram','ct_bicycle','ct_kickscooter','ct_skateboard','ct_stroller','ct_cart','ct_vespa','ct_motorcycle'],mix:['clothes','gadgets','books','food'],depth:.3,zones:[{"p":[[0,908],[495,732],[705,645],[900,555],[1200,472],[1575,412],[1800,390],[1800,795],[840,1395],[195,1790],[0,1790]],"w":1},{"p":[[1800,900],[1800,1790],[720,1790],[1080,1480]],"tag":"rail","w":0}]}]},
  castle:{name:'טירת האגדות',fixed:true,rooms:[
   {id:'hall',name:'אולם המלך',cats:['royal','tales','knights'],mix:['kitchen','strings','books','clothes'],depth:.3,zones:[{"p":[[705,840],[840,705],[960,780],[1395,867],[1530,822],[1800,818],[1800,1785],[0,1785],[0,1200],[300,1215],[510,1050],[705,960]],"w":0.62},{"p":[[840,528],[1440,528],[1635,698],[990,698],[915,615]],"w":0.12},{"p":[[20,983],[450,722],[645,752],[215,1035]],"w":0.14},{"ln":[[240,1108],[685,868]],"ms":120,"w":0.05},{"ln":[[300,636],[485,580]],"ms":105,"w":0.03}]},
   {id:'enchanted',name:'היער הקסום',cats:['tales','royal'],extra:['owl','rabbit','fox','deer','squirrel','butterfly','snail','frog'],mix:['toys','food','an_mushroom','an_acorn','an_pinecone'],depth:.4,zones:[{"p":[[0,1035],[300,990],[495,840],[630,675],[840,600],[1050,555],[1140,675],[1185,810],[1290,960],[1485,1050],[1590,1170],[1500,1320],[1800,1440],[1800,1792],[0,1792]],"w":1},{"p":[[1050,525],[1140,518],[1350,600],[1410,705],[1230,810],[1200,780],[1305,705],[1275,630]],"tag":"water","w":0},{"p":[[1500,930],[1680,900],[1800,900],[1800,1170],[1695,1155],[1620,1050],[1500,1020]],"tag":"water","w":0},{"e":[195,330,100,180],"tag":"tree","w":0},{"e":[570,300,70,150],"tag":"tree","w":0},{"e":[1610,330,70,200],"tag":"tree","w":0},{"e":[1310,280,50,120],"tag":"tree","w":0}]},
@@ -460,10 +461,10 @@ function inside(z,R){const b=bbox(z);for(let k=0;k<200;k++){const x=b[0]+R()*(b[
 const STAGES=100;
 function params(level){
   const L=Math.min(level,STAGES-1),u=L/(STAGES-1);
-  return{T:Math.floor(L/10),
-    nTypes:Math.min(14,2+Math.floor(L/6)),
-    total:Math.round(4+96*Math.pow(u,1.15)),
-    decoys:Math.round(30+180*u),
+  return{T:Math.floor(L/10),u,
+    nTypes:Math.min(14,4+Math.floor(L/8)),
+    total:Math.round(12+88*Math.pow(u,1.2)),
+    decoys:Math.round(55+155*u),
     size:1.1-.44*u,
     moving:L>=40,
     piles:.2+.35*u,
@@ -539,17 +540,20 @@ function build(world,level){
       }
     }
     if(!best){z=room.zones.filter(q=>!q.ln&&!q.tag).pop();best=inside(z,R)}
-    it.z=z;it.r=z.ln?(R()-.5)*14:(R()-.5)*60;
+    it.z=z;it.r=z.ln?(R()-.5)*8:R()<.1+.25*P.u?(R()-.5)*60:(R()-.5)*14;
+    // a soft shadow ties things on the floor or a shelf to the picture; nothing under flyers, swimmers or floaters
+    it.sh=!['sky','water','tree'].includes(z.tag);
     [it.x,it.y]=best;if(best[2]!=null)it.ly=best[2];
     it.x=Math.max(50,Math.min(W-50,it.x));it.y=Math.max(50,Math.min(H-50,it.y));
     // further back = smaller; nothing too tiny to tap
     const d=1-(room.depth||0)*(1-it.y/H),S0=it.S;it.S=Math.max(58,it.S*d);it.rw*=it.S/S0;it.rh*=it.S/S0;if(it.ly!=null)it.y=it.ly-it.rh*.42;
     it.mx=R()<.5;
-    it.sw=P.moving&&!z.ln&&R()<.35;it.fl=!!room.float&&(!sea||swims(it))&&R()<(sea?.7:.5);
+    it.sw=P.moving&&!z.ln&&R()<.35;it.fl=!!room.float&&(!sea||swims(it))&&R()<(sea?.7:.5);if(it.fl)it.sh=false;
     placed.push(it);
   });
   inst.forEach(it=>delete it.z);
-  inst.sort((a,b)=>(a.y+(R()-.5)*110)-(b.y+(R()-.5)*110));
+  // nearer (lower) things in front; a little shuffling later on so some hide behind others
+  const jit=30+90*P.u;inst.forEach(it=>{it.k=it.y+it.rh*.4+(R()-.5)*jit});inst.sort((a,b)=>a.k-b.k);inst.forEach(it=>delete it.k);
   // every target keeps at least ~half of itself uncovered
   for(let pass=0;pass<4;pass++){
     let moved=false;const done=new Set();
@@ -591,7 +595,7 @@ function show(w,level,restore){
   G.byId=new Map(G.inst.map(i=>[i.id,i]));
   if(restore){for(const id of restore.found||[])G.found.add(id);G.mistakes=restore.mistakes|0;G.hints=restore.hints|0;G.elapsed=restore.elapsed|0}
   $('bg').innerHTML=`<image href="assets/rooms/${G.room.id}.webp" width="${W}" height="${H}"/>`;
-  $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}" transform="${tf(i)}"><g class="in"><image href="${src(i.col)}" x="${(-i.rw/2).toFixed(1)}" y="${(-i.rh/2).toFixed(1)}" width="${i.rw.toFixed(1)}" height="${i.rh.toFixed(1)}"${i.fl?` class="fl" style="animation-delay:${(-(i.id*0.53)%5).toFixed(2)}s"`:i.sw?` class="sw" style="animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s"`:''}/></g></g>`).join('');
+  $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}" transform="${tf(i)}">${i.sh?`<ellipse class="sh" cx="0" cy="${(i.rh*.43).toFixed(1)}" rx="${(i.rw*.4).toFixed(1)}" ry="${Math.max(6,i.rh*.07).toFixed(1)}"/>`:''}<g class="in"><image href="${src(i.col)}" x="${(-i.rw/2).toFixed(1)}" y="${(-i.rh/2).toFixed(1)}" width="${i.rw.toFixed(1)}" height="${i.rh.toFixed(1)}"${i.fl?` class="fl" style="animation-delay:${(-(i.id*0.53)%5).toFixed(2)}s"`:i.sw?` class="sw" style="animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s"`:''}/></g></g>`).join('');
   $('fx').innerHTML='';ensureVisible();
     $('lvlRoom').textContent=w==='home'?G.room.name:`${WORLDS[w].name} · ${G.room.name}`;$('lvlTxt').textContent=stageTxt(level);$('lvlMini').textContent=`${G.room.name} · ${stageTxt(level)}`;
   renderUI();layout();cover();save();snap();
@@ -605,7 +609,7 @@ function ensureVisible(){
     for(const it of G.inst){if(!it.target||G.found.has(it.id))continue;
       const g=document.querySelector(`.it[data-i="${it.id}"]`);
       cam.setAttribute('transform',`matrix(1 0 0 1 ${cw/2-it.x} ${ch/2-it.y})`);
-      const r=g.getBoundingClientRect();let hit=0;
+      const r=g.querySelector('image').getBoundingClientRect();let hit=0;// the picture only, not its shadow
       for(let fy=.1;fy<.95;fy+=.1)for(let fx=.1;fx<.95;fx+=.1){if(itemAt(r.left+r.width*fx,r.top+r.height*fy)===g)hit++}
       if(hit<12){
         if(lifted.has(it.id)){const ox=it.x,oy=it.y;it.x=Math.max(80,Math.min(W-80,it.x+it.S*.75*(it.id%2?1:-1)));it.y+=it.S*.25;if(!safeSpot()(it)){it.x=ox;it.y=oy-it.S*.25}
@@ -636,18 +640,23 @@ const padT=()=>cw<560?70:80;
 function layout(){const h=Math.ceil($('tray').getBoundingClientRect().height);document.documentElement.style.setProperty('--trayH',h+'px');cw=innerWidth;ch=Math.max(120,innerHeight-h)}
 layout();document.fonts&&document.fonts.ready.then(()=>{layout();if(G)clamp()});
 function coverS(){return Math.max(cw/W,ch/H)}
+// zoomed all the way out the whole picture fits below the top boxes
+function fitS(){return Math.min(cw/W,(ch-padT())/H,coverS())}
+const minS=()=>fitS(),maxS=()=>coverS()*3.4;
 // world-space test: is this spot visible with the tray open, even fully zoomed out?
 function safeSpot(){const s=coverS(),top=(cw<560?70:80)/s,zoomOn=getComputedStyle($('zoom')).display!=='none',side=90/s,low=zoomOn?H-200/s:H+1;
   return it=>{const hx=it.rw*.35,hy=it.rh*.35;
     return it.y-hy>top&&it.y+hy<H&&it.x-hx>0&&it.x+hx<W&&!((it.x-hx<side||it.x+hx>W-side)&&it.y+hy>low)}}
 function clamp(){
-  view.s=Math.max(coverS(),Math.min(coverS()*3.4,view.s));
-  view.ox=Math.min(0,Math.max(cw-W*view.s,view.ox));
-  view.oy=Math.min(0,Math.max(ch-H*view.s,view.oy));
+  view.s=Math.max(minS(),Math.min(maxS(),view.s));
+  // a picture narrower than the screen sits in the middle; a larger one can't be dragged off its edges
+  const sw=W*view.s,sh=H*view.s,room=ch-padT();
+  view.ox=sw<=cw?(cw-sw)/2:Math.min(0,Math.max(cw-sw,view.ox));
+  view.oy=sh<=room?padT()+(room-sh)/2:sh<=ch?Math.min(ch-sh,Math.max(0,view.oy)):Math.min(0,Math.max(ch-sh,view.oy));
   $('cam').setAttribute('transform',`matrix(${view.s} 0 0 ${view.s} ${view.ox} ${view.oy})`);
 }
 function cover(){view.s=coverS()*(cw<700?1.15:1);view.ox=(cw-W*view.s)/2;view.oy=ch/2-H*.62*view.s;clamp()}
-function zoomAt(f,sx,sy){const wx=(sx-view.ox)/view.s,wy=(sy-view.oy)/view.s;view.s*=f;view.s=Math.max(coverS(),Math.min(coverS()*3.4,view.s));view.ox=sx-wx*view.s;view.oy=sy-wy*view.s;clamp()}
+function zoomAt(f,sx,sy){const wx=(sx-view.ox)/view.s,wy=(sy-view.oy)/view.s;view.s*=f;view.s=Math.max(minS(),Math.min(maxS(),view.s));view.ox=sx-wx*view.s;view.oy=sy-wy*view.s;clamp()}
 addEventListener('resize',()=>{layout();clamp()});
 function flyTo(wx,wy,s){const from={...view},t0=performance.now();anim=true;
   const step=now=>{if(anim!==true)return;const p=Math.min(1,(now-t0)/600),e=p<.5?2*p*p:1-(-2*p+2)**2/2;
@@ -663,7 +672,7 @@ sv.addEventListener('pointerdown',e=>{
 });
 sv.addEventListener('pointermove',e=>{
   if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&pts.size>=2){const[a,b]=[...pts.values()];view.s=Math.max(coverS(),Math.min(coverS()*3.4,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));
+  if(pinch&&pts.size>=2){const[a,b]=[...pts.values()];view.s=Math.max(minS(),Math.min(maxS(),pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));
     view.ox=(a.x+b.x)/2-pinch.wx*view.s;view.oy=(a.y+b.y)/2-pinch.wy*view.s;clamp()}
   else if(drag){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
     if(!drag.moved&&Math.hypot(dx,dy)>8){drag.moved=true;sv.classList.add('drag')}
@@ -741,7 +750,7 @@ const DONE={bedroom:'חדר השינה מסודר!',living:'הסלון מסוד�
   station:'תחנת החלל מסודרת!',moon:'הבסיס על הירח מסודר!',galaxy:'הגלקסיה מסודרת!',studio:'חדר ההקלטות מסודר!',stage:'הבמה מסודרת!',shop:'החנות מסודרת!',
   farm:'החווה מסודרת!',forest:'היער מסודר!',safari:'הספארי מסודר!',sea:'קרקעית הים מסודרת!',jungle:'הג׳ונגל מסודר!',volcano:'עמק הר הגעש מסודר!',museum:'המוזיאון מסודר!',
   market:'השוק מסודר!',bakery:'המאפייה מסודרת!',grocery:'המכולת מסודרת!',
-  street:'הרחוב מסודר!',park:'הפארק מסודר!',station:'התחנה מסודרת!',hall:'אולם המלך מסודר!',enchanted:'היער הקסום מסודר!',courtyard:'חצר האבירים מסודרת!',alchemy:'המעבדה מסודרת!',library:'הספרייה מסודרת!',observatory:'חדר הכוכבים מסודר!',valley:'עמק הדרקונים מסודר!',cave:'מערת הדרקון מסודרת!',roost:'חוות הרוכבים מסודרת!'};
+  street:'הרחוב מסודר!',park:'הפארק מסודר!',trainstation:'תחנת הרכבת מסודרת!',hall:'אולם המלך מסודר!',enchanted:'היער הקסום מסודר!',courtyard:'חצר האבירים מסודרת!',alchemy:'המעבדה מסודרת!',library:'הספרייה מסודרת!',observatory:'חדר הכוכבים מסודר!',valley:'עמק הדרקונים מסודר!',cave:'מערת הדרקון מסודרת!',roost:'חוות הרוכבים מסודרת!'};
 function win(){
   G.done=true;updateUI();$('winTitle').textContent=DONE[G.room.id]||'הכול מסודר!';
   const bad=G.mistakes+G.hints,n=bad<=1?3:bad<=4?2:1;

@@ -1,5 +1,5 @@
 // written by tools/build_sw.py: keeps the whole game on the device, so it plays with no internet
-const VERSION='e2f148ca22a5';
+const VERSION='46bf4f652573';
 const FILES=['./',
   'index.html',
   'manifest.webmanifest',
@@ -55,6 +55,7 @@ const FILES=['./',
   'assets/rooms/station.webp',
   'assets/rooms/street.webp',
   'assets/rooms/studio.webp',
+  'assets/rooms/trainstation.webp',
   'assets/rooms/valley.webp',
   'assets/rooms/volcano.webp'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
