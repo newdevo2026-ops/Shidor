@@ -18,7 +18,7 @@ html,body{height:100%;margin:0}
 body{background:#e6d6bd;color:var(--txt);font:16px/1.35 Fredoka,Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
-#sv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#sv{position:fixed;top:0;left:0;width:100%;height:calc(100% - var(--trayH,0px));display:block;touch-action:none;cursor:grab}
 #sv.drag{cursor:grabbing}
 .glass{background:var(--glass);border:1.5px solid var(--edge);box-shadow:0 6px 20px rgba(60,40,20,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 /* top: categories */
@@ -35,13 +35,11 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 #menuBtn{position:fixed;top:10px;inset-inline-end:10px;z-index:4;width:48px;height:48px;border-radius:14px;display:grid;place-items:center}
 #menuBtn svg{width:24px;height:24px}
 /* bottom tray */
-#tray{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;min-width:260px;max-width:calc(100% - 20px);border-radius:20px;z-index:3;padding:6px 10px 10px;transition:transform .3s}
-#tray.min{transform:translate(-50%,calc(100% - 44px))}
-#trayHead{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 4px;font-weight:500}
+/* the list has its own bar under the room, never on top of it */
+#tray{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:4px 12px calc(8px + env(safe-area-inset-bottom));padding-inline-end:84px;background:light-dark(#fbf4e8,#2e261f);border-top:1.5px solid var(--edge);box-shadow:0 -6px 18px rgba(60,40,20,.14)}
+#trayHead{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:28px;padding:0 4px;font-weight:500}
 #lvlMini{display:none;color:var(--sub);font-size:13px}
-#trayHead .chev{margin-inline-start:auto;transition:transform .3s;width:22px;height:22px}
-#tray.min .chev{transform:rotate(180deg)}
-#cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:4px}
+#cards{display:flex;justify-content:safe center;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:2px;min-height:92px}
 #cards::-webkit-scrollbar{display:none}
 .card{flex:none;width:84px;border-radius:14px;background:light-dark(#fff,#3a3028);border:1.5px solid var(--edge);display:flex;flex-direction:column;align-items:center;padding:6px 4px 6px;position:relative;transition:opacity .3s}
 .card svg,.card img{width:48px;height:48px;object-fit:contain}
@@ -54,13 +52,12 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 /* floating buttons */
 .fab{position:fixed;z-index:3;inset-inline-end:14px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
 .fab svg{width:30px;height:30px}
-#hintBtn{bottom:150px;transition:bottom .3s}
+#tray #hintBtn{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%)}
 #hintBtn[disabled]{opacity:.55;cursor:default}
 #hintBtn i{position:absolute;bottom:-4px;font-style:normal;font-size:12px;font-weight:600;background:var(--honey);color:#fff;border-radius:999px;padding:0 6px}
 #hintBtn i:empty{display:none}
-#zoom{position:fixed;z-index:3;inset-inline-end:14px;bottom:216px;display:flex;flex-direction:column;gap:8px;transition:bottom .3s}
+#zoom{position:fixed;z-index:3;inset-inline-end:14px;bottom:calc(var(--trayH,0px) + 14px);display:flex;flex-direction:column;gap:8px}
 #zoom button{width:56px;height:48px;border-radius:14px;font-size:24px;font-weight:600}
-body.trayMin #hintBtn{bottom:64px}body.trayMin #zoom{bottom:130px}
 @media(hover:none){#zoom{display:none}}
 #toast{position:fixed;top:78px;left:50%;transform:translate(-50%,-8px);z-index:5;border-radius:999px;padding:8px 18px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -114,7 +111,7 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
   .box svg,.box img{width:30px;height:30px}.box span{display:none}
   #lvl{display:none}#lvlMini{display:inline}#menuBtn{top:8px}
   .card{width:74px}.card svg,.card img{width:42px;height:42px}
-  #hintBtn{bottom:140px}
+  #tray{padding-inline-end:76px}#tray #hintBtn{inset-inline-end:10px}#cards{min-height:84px}
 }
 @media(prefers-reduced-motion:reduce){.sw,.fl,.ring{animation:none}.fly{transition-duration:.01s}}
 </style>
@@ -130,11 +127,11 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
 <button id="menuBtn" class="glass" aria-label="תפריט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 
 <div id="zoom"><button class="glass" id="zin" aria-label="התקרבות">+</button><button class="glass" id="zout" aria-label="התרחקות">−</button></div>
-<button id="hintBtn" class="fab glass" aria-label="רמז"><svg viewBox="0 0 32 32" fill="none" stroke="#4a3a2e" stroke-width="2.6" stroke-linecap="round"><circle cx="13" cy="13" r="8.5" fill="#cfe6ec"/><path d="M19.5 19.5 L27 27" stroke-width="4.5"/><path d="M9 10.5 Q10.5 8 13 7.5" stroke="#fff" stroke-width="2"/></svg><i id="hintCd"></i></button>
 
 <div id="tray" class="glass">
-  <button id="trayHead" aria-expanded="true"><span id="left">נשארו 0</span><small id="lvlMini"></small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div id="trayHead"><span id="left">נשארו 0</span><small id="lvlMini"></small></div>
   <div id="cards"></div>
+  <button id="hintBtn" class="fab glass" aria-label="רמז"><svg viewBox="0 0 32 32" fill="none" stroke="#4a3a2e" stroke-width="2.6" stroke-linecap="round"><circle cx="13" cy="13" r="8.5" fill="#cfe6ec"/><path d="M19.5 19.5 L27 27" stroke-width="4.5"/><path d="M9 10.5 Q10.5 8 13 7.5" stroke="#fff" stroke-width="2"/></svg><i id="hintCd"></i></button>
 </div>
 <div id="toast" class="glass"></div>
 
@@ -449,7 +446,7 @@ function show(w,level,restore){
   $('fx').innerHTML='';ensureVisible();
   const T=G.P.T;
   $('lvlRoom').textContent=w==='home'?G.room.name:`${WORLDS[w].name} · ${G.room.name}`;$('lvlTxt').textContent=`רמה ${T+1} · ${level%10+1}/10`;$('lvlMini').textContent=`${G.room.name} · רמה ${T+1} · ${level%10+1}/10`;
-  renderUI();cover();save();snap();
+  renderUI();layout();cover();save();snap();
   if(level===0&&!restore)toast('מצאו את החפצים שבמגש ולחצו עליהם');
 }
 // real check on the drawn scene: a list item that is mostly hidden is lifted to the top
@@ -487,12 +484,14 @@ function updateUI(){
 setInterval(()=>{if(!G||G.done||!$('menuOv').hidden||!$('worldOv').hidden||document.hidden)return;G.elapsed++;if(G.cool>0){G.cool--;updateUI()}if(G.elapsed%5===0)snap()},1000);
 
 /* ---------- camera ---------- */
-const padT=()=>cw<560?70:80,padB=()=>$('tray').classList.contains('min')?56:(cw<560?150:160);
+const padT=()=>cw<560?70:80;
+function layout(){const h=Math.ceil($('tray').getBoundingClientRect().height);document.documentElement.style.setProperty('--trayH',h+'px');cw=innerWidth;ch=Math.max(120,innerHeight-h)}
+layout();document.fonts&&document.fonts.ready.then(()=>{layout();if(G)clamp()});
 function coverS(){return Math.max(cw/W,ch/H)}
 // world-space test: is this spot visible with the tray open, even fully zoomed out?
-function safeSpot(){const s=coverS(),top=(cw<560?70:80)/s,bot=H-(cw<560?150:160)/s,side=90/s,low=H-((cw<560?150:160)+(getComputedStyle($('zoom')).display==='none'?90:400))/s;
+function safeSpot(){const s=coverS(),top=(cw<560?70:80)/s,zoomOn=getComputedStyle($('zoom')).display!=='none',side=90/s,low=zoomOn?H-200/s:H+1;
   return it=>{const hx=it.rw*.35,hy=it.rh*.35;
-    return it.y-hy>top&&it.y+hy<bot&&it.x-hx>0&&it.x+hx<W&&!((it.x-hx<side||it.x+hx>W-side)&&it.y+hy>low)}}
+    return it.y-hy>top&&it.y+hy<H&&it.x-hx>0&&it.x+hx<W&&!((it.x-hx<side||it.x+hx>W-side)&&it.y+hy>low)}}
 function clamp(){
   view.s=Math.max(coverS(),Math.min(coverS()*3.4,view.s));
   view.ox=Math.min(0,Math.max(cw-W*view.s,view.ox));
@@ -501,7 +500,7 @@ function clamp(){
 }
 function cover(){view.s=coverS()*(cw<700?1.15:1);view.ox=(cw-W*view.s)/2;view.oy=ch/2-H*.62*view.s;clamp()}
 function zoomAt(f,sx,sy){const wx=(sx-view.ox)/view.s,wy=(sy-view.oy)/view.s;view.s*=f;view.s=Math.max(coverS(),Math.min(coverS()*3.4,view.s));view.ox=sx-wx*view.s;view.oy=sy-wy*view.s;clamp()}
-addEventListener('resize',()=>{cw=innerWidth;ch=innerHeight;clamp()});
+addEventListener('resize',()=>{layout();clamp()});
 function flyTo(wx,wy,s){const from={...view},t0=performance.now();anim=true;
   const step=now=>{if(anim!==true)return;const p=Math.min(1,(now-t0)/600),e=p<.5?2*p*p:1-(-2*p+2)**2/2;
     view.s=from.s+(s-from.s)*e;view.ox=from.ox+(cw/2-wx*s-from.ox)*e;view.oy=from.oy+(ch/2-wy*s-from.oy)*e;clamp();if(p<1)requestAnimationFrame(step);else anim=null};
@@ -585,7 +584,6 @@ $('hintBtn').onclick=()=>{
   setTimeout(()=>$('fx').innerHTML='',3500);
   toast(`חפשו כאן: ${ITEMS[it.t].n}`);snap();
 };
-$('trayHead').onclick=()=>{const m=$('tray').classList.toggle('min');document.body.classList.toggle('trayMin',m);$('trayHead').setAttribute('aria-expanded',!m);setTimeout(clamp,320)};
 
 /* ---------- end of room ---------- */
 const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="${on?'#e39b36':'none'}" stroke="${on?'#b97520':'#c9b8a3'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
