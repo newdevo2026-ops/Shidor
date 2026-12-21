@@ -5,10 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>הפרטים הקטנים – מסדרים את העולם</title>
 <meta name="claude:search" content="משחק חיפוש חפצים מאויר במסך מלא: שישה חדרים מצוירים (חדר שינה, סלון, מטבח, חדר ילדים, חדר רחצה וחדר עבודה) מלאים בחפצים שמונחים זה על זה. מגש תחתון מראה אילו חפצים למצוא וכמה, ולחיצה על חפץ שולחת אותו לארגז הקטגוריה שלו למעלה. הקושי עולה כל עשרה חדרים.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#e39b36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="הפרטים הקטנים">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
+/* Fredoka, kept with the game so it needs no internet (SIL Open Font License, assets/fonts/OFL.txt) */
+@font-face{font-family:'Fredoka';font-weight:300 700;font-display:swap;src:url(assets/fonts/fredoka-hebrew.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:'Fredoka';font-weight:300 700;font-display:swap;src:url(assets/fonts/fredoka-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light dark;--ink:#4a3a2e;--honey:#e39b36;--teal:#8cc9bd;
   --glass:light-dark(rgba(255,250,241,.93),rgba(46,38,31,.93));--txt:light-dark(#4a3a2e,#f4eadb);--sub:light-dark(#8a7766,#bfae9b);
   --edge:light-dark(rgba(74,58,46,.16),rgba(255,240,220,.14))}
@@ -775,6 +783,15 @@ function boot(d){
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
 }
+
+// installed on a phone or tablet, the whole game is kept on the device and plays with no internet
+if('serviceWorker'in navigator&&location.protocol!=='file:')try{
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='offline-ready'&&!localStorage.getItem('offlineToast')){localStorage.setItem('offlineToast','1');toast('המשחק נשמר במכשיר – אפשר לשחק גם בלי אינטרנט')}});
+  // a newer version of the game was saved: start it (progress is kept)
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});
+}catch(e){}
 </script>
 </body>
 </html>
