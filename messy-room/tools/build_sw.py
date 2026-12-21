@@ -4,7 +4,7 @@ import hashlib,os
 files=['index.html','manifest.webmanifest']
 for d in ['icons','assets/fonts','assets/atlas','assets/rooms']:
     files+=[f'{d}/{n}' for n in sorted(os.listdir(d)) if not n.startswith('.') and not n.endswith('.txt')]
-h=hashlib.sha256()
+h=hashlib.sha256();h.update(open(__file__,'rb').read())  # a change to this script is a new version too
 for f in files:h.update(f.encode());h.update(open(f,'rb').read())
 ver=h.hexdigest()[:12]
 lst=',\n  '.join(f"'{f}'" for f in files)
@@ -13,7 +13,9 @@ const VERSION='{ver}';
 const FILES=['./',
   {lst}];
 self.addEventListener('install',e=>e.waitUntil((async()=>{{
-  const c=await caches.open(VERSION);await c.addAll(FILES);await self.skipWaiting();
+  const c=await caches.open(VERSION);
+  // cache:'reload' skips the browser's own short-term copy, so a new version never stores yesterday's files
+  await c.addAll(FILES.map(f=>new Request(f,{{cache:'reload'}})));await self.skipWaiting();
   for(const w of await self.clients.matchAll({{includeUncontrolled:true}}))w.postMessage('offline-ready');
 }})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{{
