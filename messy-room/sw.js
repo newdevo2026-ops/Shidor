@@ -1,5 +1,5 @@
 // written by tools/build_sw.py: keeps the whole game on the device, so it plays with no internet
-const VERSION='7894c3d1aab8';
+const VERSION='06c44b7858e8';
 const FILES=['./',
   'index.html',
   'manifest.webmanifest',
@@ -57,7 +57,8 @@ const FILES=['./',
   'assets/rooms/studio.webp',
   'assets/rooms/trainstation.webp',
   'assets/rooms/valley.webp',
-  'assets/rooms/volcano.webp'];
+  'assets/rooms/volcano.webp',
+  'assets/sound/home.mp3'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(VERSION);
   // cache:'reload' skips the browser's own short-term copy, so a new version never stores yesterday's files

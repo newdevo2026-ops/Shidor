@@ -2,7 +2,7 @@
 Run from messy-room/ after any change to the game or its pictures (after tools/build_atlas.py)."""
 import hashlib,os
 files=['index.html','manifest.webmanifest']
-for d in ['icons','assets/fonts','assets/atlas','assets/rooms']:
+for d in ['icons','assets/fonts','assets/atlas','assets/rooms','assets/sound']:
     files+=[f'{d}/{n}' for n in sorted(os.listdir(d)) if not n.startswith('.') and not n.endswith('.txt')]
 h=hashlib.sha256();h.update(open(__file__,'rb').read())  # a change to this script is a new version too
 for f in files:h.update(f.encode());h.update(open(f,'rb').read())

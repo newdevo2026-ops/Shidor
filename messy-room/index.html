@@ -168,6 +168,7 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
     <p id="menuInfo"></p>
     <button class="btn pri" id="resumeBtn">חזרה למשחק</button>
     <button class="btn sec" id="worldBtn">בחירת עולם</button>
+    <button class="btn sec" id="musicBtn">מוזיקה: פועלת</button>
     <button class="btn sec" id="soundBtn">צלילים: פועלים</button>
     <button class="btn sec" id="restartBtn">התחלה מחדש מהחדר הראשון</button>
   </div>
@@ -576,12 +577,12 @@ function built(world,level){const k=world+':'+level;if(!BUILT.has(k)){if(BUILT.s
 function prep(world,level){const b=built(world,level),ns=new Set(b.inst.map(i=>i.col));for(const l of b.list)ns.add(ITEMS[l.t].v[0]);for(const c of b.cats||[])if(CATS[c])ns.add(CATS[c].icon);return Promise.all([...ns].map(loadMask).concat(loadImg(`assets/rooms/${b.room.id}.webp`)))}
 
 /* ---------- state ---------- */
-let G=null,view={s:1,ox:0,oy:0},cw=innerWidth,ch=innerHeight,sound=true,anim=null;
+let G=null,view={s:1,ox:0,oy:0},cw=innerWidth,ch=innerHeight,sound=true,music=true,anim=null;
 let saved={};try{saved=JSON.parse(localStorage.getItem('messyRoom2')||'{}')}catch(e){}
-sound=saved.sound!==false;
+sound=saved.sound!==false;music=saved.music!==false;
 const levels=Object.assign({home:saved.level|0},saved.levels||{});
 let world=WORLDS[saved.world]&&!WORLDS[saved.world].soon?saved.world:'home';
-const save=()=>{if(G)levels[G.world]=G.level;try{localStorage.setItem('messyRoom2',JSON.stringify({world,levels,sound}))}catch(e){}};
+const save=()=>{if(G)levels[G.world]=G.level;try{localStorage.setItem('messyRoom2',JSON.stringify({world,levels,sound,music}))}catch(e){}};
 
 const icon=(t,col)=>`<img src="${src(col||ITEMS[t].v[0])}" alt="" draggable="false">`;
 
@@ -600,7 +601,7 @@ function show(w,level,restore){
   $('items').innerHTML=G.inst.filter(i=>!G.found.has(i.id)).map(i=>`<g class="it" data-i="${i.id}" transform="${tf(i)}">${i.sh?`<ellipse class="sh" cx="0" cy="${(i.rh*.43).toFixed(1)}" rx="${(i.rw*.4).toFixed(1)}" ry="${Math.max(6,i.rh*.07).toFixed(1)}"/>`:''}<g class="in"><image href="${src(i.col)}" x="${(-i.rw/2).toFixed(1)}" y="${(-i.rh/2).toFixed(1)}" width="${i.rw.toFixed(1)}" height="${i.rh.toFixed(1)}"${i.fl?` class="fl" style="animation-delay:${(-(i.id*0.53)%5).toFixed(2)}s"`:i.sw?` class="sw" style="animation-delay:${(-(i.id*0.37)%3).toFixed(2)}s"`:''}/></g></g>`).join('');
   $('fx').innerHTML='';ensureVisible();
     $('lvlRoom').textContent=w==='home'?G.room.name:`${WORLDS[w].name} · ${G.room.name}`;$('lvlTxt').textContent=stageTxt(level);$('lvlMini').textContent=`${G.room.name} · ${stageTxt(level)}`;
-  renderUI();layout();cover();save();snap();
+  renderUI();layout();cover();save();snap();bgm(w);
   if(level===0&&!restore)toast('מצאו את החפצים שבמגש ולחצו עליהם');
 }
 // real check on the drawn scene: a list item that is mostly hidden is lifted to the top
@@ -767,9 +768,10 @@ function win(){
 $('nextBtn').onclick=()=>{$('winOv').hidden=true;start(G.world,G.level+1)};
 
 /* ---------- menu ---------- */
-$('menuBtn').onclick=()=>{$('menuInfo').textContent=`${WORLDS[G.world].name} · ${G.room.name} · ${stageTxt(G.level)}. בכל שלב יש קצת יותר חפצים לנקות.`;$('soundBtn').textContent=`צלילים: ${sound?'פועלים':'כבויים'}`;$('menuOv').hidden=false;$('resumeBtn').focus()};
+$('menuBtn').onclick=()=>{$('menuInfo').textContent=`${WORLDS[G.world].name} · ${G.room.name} · ${stageTxt(G.level)}. בכל שלב יש קצת יותר חפצים לנקות.`;$('musicBtn').textContent=`מוזיקה: ${music?'פועלת':'כבויה'}`;$('soundBtn').textContent=`צלילים: ${sound?'פועלים':'כבויים'}`;$('menuOv').hidden=false;$('resumeBtn').focus()};
 $('resumeBtn').onclick=()=>$('menuOv').hidden=true;
 $('soundBtn').onclick=()=>{sound=!sound;save();$('soundBtn').textContent=`צלילים: ${sound?'פועלים':'כבויים'}`};
+$('musicBtn').onclick=()=>{music=!music;save();$('musicBtn').textContent=`מוזיקה: ${music?'פועלת':'כבויה'}`;if(music)bgm(G&&G.world);else bgm(null)};
 $('restartBtn').onclick=()=>{$('menuOv').hidden=true;start(G.world,0)};
 $('worldBtn').onclick=()=>{$('menuOv').hidden=true;showWorlds()};
 $('worldBack').onclick=()=>$('worldOv').hidden=true;
@@ -783,9 +785,29 @@ function showWorlds(){
 }
 
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
-let ac=null;function beep(f,d,type='sine'){if(!sound)return;
-  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+let ac=null;const actx=()=>ac||(ac=new(window.AudioContext||window.webkitAudioContext)());
+function beep(f,d,type='sine'){if(!sound)return;
+  try{actx();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
     g.gain.setValueAtTime(.09,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+/* ---------- music: one calm loop per world, faded in and out ---------- */
+// a: loop start, b: loop end (seconds). The file repeats exactly every b-a seconds, so the join is seamless.
+const TUNES={home:{src:'assets/sound/home.mp3',a:1,b:107.666667}};
+const TUNEBUF={};let tune=null,tuneKey=null,tuneWant=null;
+function loadTune(k){return TUNEBUF[k]||(TUNEBUF[k]=fetch(TUNES[k].src).then(r=>r.arrayBuffer()).then(d=>new Promise((ok,no)=>{const p=actx().decodeAudioData(d,ok,no);if(p&&p.catch)p.catch(no)})).catch(e=>{delete TUNEBUF[k];throw e}))}
+function bgm(world){
+  const k=music&&world&&TUNES[world]?world:null;tuneWant=k;
+  if(k===tuneKey&&tune)return;
+  if(tune){const t=tune,now=ac.currentTime;t.g.gain.cancelScheduledValues(now);t.g.gain.setValueAtTime(t.g.gain.value,now);t.g.gain.linearRampToValueAtTime(0,now+1.2);t.s.stop(now+1.3);tune=null;tuneKey=null}
+  if(!k||!ac||ac.state!=='running')return; // starts on the next tap (browsers allow sound only after one)
+  tuneKey=k;
+  loadTune(k).then(buf=>{if(tuneWant!==k||tune)return;const T=TUNES[k],s=ac.createBufferSource(),g=ac.createGain();
+    s.buffer=buf;s.loop=true;s.loopStart=T.a;s.loopEnd=T.b;g.gain.value=0;s.connect(g).connect(ac.destination);
+    const now=ac.currentTime;s.start(now,T.a);g.gain.linearRampToValueAtTime(.55,now+2.5);tune={s,g}}).catch(()=>{tuneKey=null});
+}
+// every tap may unlock sound; music follows the world on screen, and pauses when the game is hidden
+addEventListener('pointerdown',()=>{if(!music&&!sound)return;try{actx();if(ac.state!=='running')ac.resume().then(()=>bgm(G&&G.world));else if(!tune&&music)bgm(G&&G.world)}catch(e){}},true);
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});
 
 /* ---------- keep the room across page updates ---------- */
 function snap(){window.claude?.hot?.snapshot?.(()=>G&&{world:G.world,level:G.level,found:[...G.found],mistakes:G.mistakes,hints:G.hints,elapsed:G.elapsed,done:G.done})}
