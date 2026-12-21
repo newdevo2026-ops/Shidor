@@ -104,12 +104,16 @@ body.busy::after{content:'';position:fixed;left:50%;top:50%;width:44px;height:44
 /* world picker */
 body.pre #lvl,body.pre #top,body.pre #tray,body.pre #menuBtn,body.pre #zoom,body.pre #hintBtn{visibility:hidden}
 body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
-#worldOv .sheet{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto}
-.worlds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 4px}
+#worldOv .sheet{width:min(1180px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+/* all ten worlds at once: two rows of five; a phone held upright gets two columns of short cards */
+.worlds{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0 4px}
+@media(max-width:700px) and (orientation:portrait){#worldOv .sheet{padding:18px 16px}#worldOv .sheet p{font-size:13px;margin:2px 0 0}.worlds{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;grid-auto-rows:max(56px,calc((100dvh - 300px)/5 - 8px))}.worlds .wcard{aspect-ratio:auto;background-position:center 60%}.worlds .wcard>span{padding:14px 10px 6px}}
+@media(max-height:560px){#worldOv .sheet{padding:14px 18px}#worldOv .sheet p{display:none}#worldOv .brand{margin-bottom:4px;padding-bottom:6px}#worldOv h2{font-size:26px}.worlds{margin:8px 0 0;gap:8px}.worlds .wcard{aspect-ratio:16/10}}
 .wcard{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#cfd9c4 center 72%/cover;border:2px solid var(--edge);text-align:start;color:#fff;box-shadow:0 4px 12px rgba(60,40,20,.18);transition:transform .2s}
 .wcard:not([disabled]):hover{transform:translateY(-2px)}
 .wcard>span{position:absolute;inset:auto 0 0 0;padding:22px 12px 10px;background:linear-gradient(transparent,rgba(40,28,18,.82))}
-.wcard b{display:block;font-size:22px;font-weight:600;line-height:1.1}.wcard small{font-size:13px;opacity:.92}
+.wcard b{display:block;font-size:clamp(15px,1.7vw,21px);font-weight:600;line-height:1.1}.wcard small{font-size:12px;opacity:.92}
+.wcard>span{padding:18px 10px 8px}
 .wcard[disabled]{cursor:default}.wcard[disabled]>span{background:linear-gradient(transparent,rgba(40,28,18,.6))}
 .wcard em{position:absolute;top:8px;inset-inline-start:8px;background:var(--honey);color:#fff;font-style:normal;font-weight:600;font-size:13px;border-radius:999px;padding:2px 10px}
 .wcard .pics{position:absolute;inset:8px 8px 40px;display:grid;grid-template-columns:repeat(3,1fr);place-items:center}
@@ -117,7 +121,6 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
 .fl{transform-box:fill-box;transform-origin:50% 50%;animation:fl 5s ease-in-out infinite}
 @keyframes fl{50%{transform:translate(0,-14px) rotate(5deg)}}
 @media(max-width:560px){
-  .worlds{grid-template-columns:repeat(2,1fr)}
   #top{padding:0 60px;gap:5px;top:8px}
   .box{padding:4px 6px;gap:4px;flex-direction:column;border-radius:14px}
   .box svg,.box img{width:30px;height:30px}.box span{display:none}
