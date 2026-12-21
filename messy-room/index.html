@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>החדר המבולגן</title>
+<title>הפרטים הקטנים – מסדרים את העולם</title>
 <meta name="claude:search" content="משחק חיפוש חפצים מאויר במסך מלא: שישה חדרים מצוירים (חדר שינה, סלון, מטבח, חדר ילדים, חדר רחצה וחדר עבודה) מלאים בחפצים שמונחים זה על זה. מגש תחתון מראה אילו חפצים למצוא וכמה, ולחיצה על חפץ שולחת אותו לארגז הקטגוריה שלו למעלה. הקושי עולה כל עשרה חדרים.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,6 +80,9 @@ body.busy::after{content:'';position:fixed;left:50%;top:50%;width:44px;height:44
 .sheet{border-radius:24px;padding:24px;width:min(440px,100%);text-align:center}
 .sheet h2{font-weight:600;font-size:clamp(30px,6vw,40px);line-height:1.05;margin:0 0 6px}
 .sheet p{margin:6px 0 16px;color:var(--sub)}
+.brand{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 auto 16px;padding-bottom:14px;border-bottom:1px solid color-mix(in srgb,var(--ink) 15%,transparent);width:min(320px,100%)}
+.brand b{font-size:clamp(22px,4.6vw,28px);font-weight:700;letter-spacing:.01em}
+.brand span{font-size:14px;color:var(--sub)}
 .stars{display:flex;justify-content:center;gap:6px;margin:8px 0}
 .stars svg{width:52px;height:52px}
 .res{display:flex;justify-content:center;gap:10px;margin:8px 0 18px}
@@ -118,7 +121,7 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
 </style>
 </head>
 <body class="pre">
-<svg id="sv" aria-label="החדר המבולגן – לחצו על החפצים שבמגש">
+<svg id="sv" aria-label="הפרטים הקטנים – לחצו על החפצים שברשימה">
   <defs id="defs"></defs>
   <g id="cam"><g id="bg" pointer-events="none"></g><g id="items"></g><g id="fx" pointer-events="none"></g></g>
 </svg>
@@ -158,6 +161,7 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
 
 <div class="ov" id="worldOv" hidden>
   <div class="sheet glass">
+    <div class="brand"><b>הפרטים הקטנים</b><span>מסדרים את העולם</span></div>
     <h2>לאן הולכים?</h2>
     <p>בכל עולם יש חדרים משלו, והקושי עולה כל 10 חדרים.</p>
     <div class="worlds" id="worlds"></div>
