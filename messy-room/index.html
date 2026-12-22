@@ -39,19 +39,20 @@ body:not(.pre) #sv{background:radial-gradient(ellipse at 50% 45%,#5b4532,#2e2219
 .box b,.pill{background:var(--teal);color:#21423c;border:1.5px solid rgba(33,66,60,.35);border-radius:999px;padding:0 9px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .box.bump{transform:scale(1.12)}
 .box.full{background:color-mix(in srgb,var(--teal) 55%,var(--glass))}
-#lvl{position:fixed;top:10px;inset-inline-start:10px;z-index:4;border-radius:14px;padding:6px 12px;text-align:center;line-height:1.15}
+#lvl{position:fixed;top:66px;inset-inline-start:10px;z-index:4;border-radius:14px;padding:6px 12px;text-align:center;line-height:1.15}
 #lvl small{display:block;font-size:13px;color:var(--sub)}
 #lvl b{font-weight:600;font-size:16px}
 #menuBtn{position:fixed;top:10px;inset-inline-end:10px;z-index:4;width:48px;height:48px;border-radius:14px;display:grid;place-items:center}
 #menuBtn svg{width:24px;height:24px}
 /* bottom tray */
 /* the list has its own bar under the room, never on top of it */
-#tray{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:4px 12px calc(8px + env(safe-area-inset-bottom));padding-inline-end:84px;background:light-dark(#fbf4e8,#2e261f);border-top:1.5px solid var(--edge);box-shadow:0 -6px 18px rgba(60,40,20,.14)}
+#tray{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:4px 12px calc(8px + env(safe-area-inset-bottom));background:light-dark(#fbf4e8,#2e261f);border-top:1.5px solid var(--edge);box-shadow:0 -6px 18px rgba(60,40,20,.14)}
 #trayHead{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:28px;padding:0 4px;font-weight:500}
 #lvlMini{display:none;color:var(--sub);font-size:13px}
 #cards{display:flex;justify-content:safe center;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:2px;min-height:92px}
 #cards::-webkit-scrollbar{display:none}
-.card{flex:none;width:84px;border-radius:14px;background:light-dark(#fff,#3a3028);border:1.5px solid var(--edge);display:flex;flex-direction:column;align-items:center;padding:6px 4px 6px;position:relative;transition:opacity .3s}
+#cards.scroll{scroll-snap-type:x mandatory}
+.card{flex:none;width:var(--cw,84px);scroll-snap-align:start;border-radius:14px;background:light-dark(#fff,#3a3028);border:1.5px solid var(--edge);display:flex;flex-direction:column;align-items:center;padding:6px 4px 6px;position:relative;transition:opacity .3s}
 .card svg,.card img{width:48px;height:48px;object-fit:contain}
 .fly img{width:100%;height:100%;object-fit:contain}
 .card span{font-size:13px;text-align:center;line-height:1.1;margin-top:2px;min-height:2.2em;display:flex;align-items:center}
@@ -60,9 +61,9 @@ body:not(.pre) #sv{background:radial-gradient(ellipse at 50% 45%,#5b4532,#2e2219
 .card.pop{animation:pop .3s}
 @keyframes pop{50%{transform:scale(1.12)}}
 /* floating buttons */
-.fab{position:fixed;z-index:3;inset-inline-end:14px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
-.fab svg{width:30px;height:30px}
-#tray #hintBtn{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%)}
+/* hint: the top corner opposite the menu, on the same row as the category boxes */
+#hintBtn{position:fixed;z-index:4;top:10px;inset-inline-start:10px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center}
+#hintBtn svg{width:28px;height:28px}
 #hintBtn[disabled]{opacity:.55;cursor:default}
 #hintBtn i{position:absolute;bottom:-4px;font-style:normal;font-size:12px;font-weight:600;background:var(--honey);color:#fff;border-radius:999px;padding:0 6px}
 #hintBtn i:empty{display:none}
@@ -128,8 +129,8 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
   .box{padding:4px 6px;gap:4px;flex-direction:column;border-radius:14px}
   .box svg,.box img{width:30px;height:30px}.box span{display:none}
   #lvl{display:none}#lvlMini{display:inline}#menuBtn{top:8px}
-  .card{width:74px}.card svg,.card img{width:42px;height:42px}
-  #tray{padding-inline-end:76px}#tray #hintBtn{inset-inline-end:10px}#cards{min-height:84px}
+  .card svg,.card img{width:42px;height:42px}
+  #hintBtn{top:8px}#cards{min-height:84px}
 }
 @media(prefers-reduced-motion:reduce){.sw,.fl,.ring{animation:none}.fly{transition-duration:.01s}}
 </style>
@@ -144,12 +145,13 @@ body.pre{background:#d9c7aa url(assets/rooms/living.webp) center/cover}
 <div id="top"></div>
 <button id="menuBtn" class="glass" aria-label="תפריט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 
+<button id="hintBtn" class="glass" aria-label="רמז"><svg viewBox="0 0 32 32" fill="none" stroke="#4a3a2e" stroke-width="2.6" stroke-linecap="round"><circle cx="13" cy="13" r="8.5" fill="#cfe6ec"/><path d="M19.5 19.5 L27 27" stroke-width="4.5"/><path d="M9 10.5 Q10.5 8 13 7.5" stroke="#fff" stroke-width="2"/></svg><i id="hintCd"></i></button>
+
 <div id="zoom"><button class="glass" id="zin" aria-label="התקרבות">+</button><button class="glass" id="zout" aria-label="התרחקות">−</button></div>
 
 <div id="tray" class="glass">
   <div id="trayHead"><span id="left">נשארו 0</span><small id="lvlMini"></small></div>
   <div id="cards"></div>
-  <button id="hintBtn" class="fab glass" aria-label="רמז"><svg viewBox="0 0 32 32" fill="none" stroke="#4a3a2e" stroke-width="2.6" stroke-linecap="round"><circle cx="13" cy="13" r="8.5" fill="#cfe6ec"/><path d="M19.5 19.5 L27 27" stroke-width="4.5"/><path d="M9 10.5 Q10.5 8 13 7.5" stroke="#fff" stroke-width="2"/></svg><i id="hintCd"></i></button>
 </div>
 <div id="toast" class="glass"></div>
 
@@ -622,6 +624,10 @@ function ensureVisible(){
     if(!moved)break}
 }
 const remaining=t=>G.inst.filter(i=>i.target&&i.t===t&&!G.found.has(i.id)).length;
+// cards share the tray exactly: if they don't all fit, they widen a little so a whole number
+// of them fills the tray, and the scroll stops card by card – never a card cut at the edge
+function fitCards(){const c=$('cards');if(!c||!c.children.length)return;const g=parseFloat(getComputedStyle(c).columnGap)||8,W=c.clientWidth,min=cw<560?74:84,n=c.children.length,k=Math.max(1,Math.floor((W+g)/(min+g)));
+  c.classList.toggle('scroll',n>k);c.style.setProperty('--cw',(n>k?(W-(k-1)*g)/k:min).toFixed(2)+'px')}
 function renderUI(){
   $('top').innerHTML=G.cats.filter(c=>G.list.some(l=>ITEMS[l.t].c===c)).map(c=>{return`<div class="box glass" id="box-${c}"><img src="${src(CATS[c].icon)}" alt="" draggable="false"><span>${CATS[c].name}</span><b></b></div>`}).join('');
   $('cards').innerHTML=G.list.map(l=>`<div class="card${l.sil?' sil':''}" id="card-${l.t}">${icon(l.t,l.col)}<span>${ITEMS[l.t].n}</span><b></b></div>`).join('');
@@ -640,7 +646,7 @@ setInterval(()=>{if(!G||G.done||!$('menuOv').hidden||!$('worldOv').hidden||docum
 
 /* ---------- camera ---------- */
 const padT=()=>cw<560?70:80;
-function layout(){const h=Math.ceil($('tray').getBoundingClientRect().height);document.documentElement.style.setProperty('--trayH',h+'px');cw=innerWidth;ch=Math.max(120,innerHeight-h)}
+function layout(){cw=innerWidth;fitCards();const h=Math.ceil($('tray').getBoundingClientRect().height);document.documentElement.style.setProperty('--trayH',h+'px');cw=innerWidth;ch=Math.max(120,innerHeight-h)}
 layout();document.fonts&&document.fonts.ready.then(()=>{layout();if(G)clamp()});
 function coverS(){return Math.max(cw/W,ch/H)}
 // zoomed all the way out the whole picture fits below the top boxes

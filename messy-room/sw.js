@@ -1,5 +1,5 @@
 // written by tools/build_sw.py: keeps the whole game on the device, so it plays with no internet
-const VERSION='8b48475115f0';
+const VERSION='e338d1b49b5c';
 const FILES=['./',
   'index.html',
   'manifest.webmanifest',
